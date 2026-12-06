@@ -1,5 +1,6 @@
 package com.apkdomusico.browser
 
+import com.apkdomusico.R
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -88,7 +89,7 @@ class BrowserState(private val activity: Activity) {
     /** Versão do WebView do aparelho: WebView antigo é a causa mais comum de página em branco. */
     val webViewVersion: String by lazy {
         val pkg = try { WebViewCompat.getCurrentWebViewPackage(activity) } catch (e: Exception) { null }
-        if (pkg == null) "desconhecida" else "${pkg.packageName} ${pkg.versionName}"
+        if (pkg == null) activity.getString(R.string.unknown) else "${pkg.packageName} ${pkg.versionName}"
     }
 
     private val compatScript: String by lazy {
@@ -157,20 +158,20 @@ class BrowserState(private val activity: Activity) {
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    val kind = if (request.isForMainFrame) "Página" else "Arquivo"
-                    note("$kind não carregou: ${shortUrl(request.url)} (${error.description})")
+                    val kind = activity.getString(if (request.isForMainFrame) R.string.diag_page else R.string.diag_file)
+                    note(activity.getString(R.string.diag_not_loaded, kind, shortUrl(request.url), error.description))
                 }
 
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                     if (request.isForMainFrame || response.statusCode >= 500 || response.statusCode == 403) {
-                        note("Erro ${response.statusCode}: ${shortUrl(request.url)}")
+                        note(activity.getString(R.string.diag_http_error, response.statusCode, shortUrl(request.url)))
                     }
                 }
 
                 // Certificado inválido: continua bloqueado (é o que protege a senha), mas fica registrado.
                 // Em aparelhos antigos isso acontece quando falta um certificado raiz atualizado.
                 override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-                    note("Certificado recusado (${error.primaryError}): ${error.url.take(80)}")
+                    note(activity.getString(R.string.diag_cert, error.primaryError, error.url.take(80)))
                     handler.cancel()
                 }
 
@@ -312,10 +313,10 @@ class BrowserState(private val activity: Activity) {
 
     /** Texto para copiar e mandar quando uma página não abre. */
     fun diagnosticText(): String = buildString {
-        appendLine("Página: $url")
+        appendLine(activity.getString(R.string.diag_page_url, url))
         appendLine("WebView: $webViewVersion")
         appendLine("Android: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL})")
-        if (problems.isEmpty()) appendLine("Nenhum erro registrado.") else problems.forEach { appendLine("• $it") }
+        if (problems.isEmpty()) appendLine(activity.getString(R.string.diag_no_errors)) else problems.forEach { appendLine("• $it") }
     }
 
     /** Diz se algum vídeo ou áudio da página está tocando. */

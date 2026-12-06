@@ -50,9 +50,13 @@ data class Project(
 
 /** Operações de edição. Todas devolvem um projeto novo; nada é alterado no lugar. */
 object Edits {
+    /** Nome padrão de pista nova e sufixo de cópia; o app troca pelos textos do idioma escolhido. */
+    var defaultTrackName: (Int) -> String = { "Track $it" }
+    var copySuffix: String = " (copy)"
+
     fun addTrack(p: Project, name: String? = null): Project {
         if (p.tracks.size >= MAX_TRACKS) return p
-        val n = name ?: "Pista ${p.tracks.size + 1}"
+        val n = name ?: defaultTrackName(p.tracks.size + 1)
         return p.copy(tracks = p.tracks + Track(name = n))
     }
 
@@ -70,7 +74,7 @@ object Edits {
         val src = p.tracks[index]
         val copy = src.copy(
             id = newId(),
-            name = (src.name + " (cópia)").take(30),
+            name = (src.name + copySuffix).take(30),
             solo = false,
             clips = src.clips.map { it.copy(id = newId()) },
         )

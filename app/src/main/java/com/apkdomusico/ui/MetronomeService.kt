@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.orleiluis.timbrechord.AppLanguage
+import com.apkdomusico.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,6 +24,10 @@ import com.apkdomusico.audio.NativeAudio
  */
 class MetronomeService : Service() {
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -42,10 +48,10 @@ class MetronomeService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Metrônomo tocando")
-            .setContentText(if (bpm > 0) "$bpm BPM" else "Toque para abrir")
+            .setContentTitle(getString(R.string.notif_metronome_playing))
+            .setContentText(if (bpm > 0) "$bpm BPM" else getString(R.string.notif_tap_to_open))
             .setContentIntent(open)
-            .addAction(android.R.drawable.ic_media_pause, "Parar", stop)
+            .addAction(android.R.drawable.ic_media_pause, getString(R.string.stop), stop)
             .setOngoing(true)
             .setSilent(true)
             .build()
@@ -58,7 +64,7 @@ class MetronomeService : Service() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Metrônomo", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_metronome), NotificationManager.IMPORTANCE_LOW))
         }
     }
 

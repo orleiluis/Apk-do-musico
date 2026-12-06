@@ -1,5 +1,6 @@
 package com.orleiluis.timbrechord.core;
 
+import com.orleiluis.timbrechord.Tr;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,8 +11,8 @@ import java.util.Map;
 public final class ToneChain {
     public String name = "Timbre Chord";
     public String summary = "";
-    /** "Análise do áudio" ou "IA online". */
-    public String engine = "Análise do áudio";
+    /** Tr.t("Análise do áudio", "Audio analysis") ou "IA online". */
+    public String engine = Tr.t("Análise do áudio", "Audio analysis");
     public String songTitle = "";
     public String key = "";
     public float bpm;
@@ -66,7 +67,7 @@ public final class ToneChain {
             }
             EffectCatalog.Effect fx = b.isNone() ? null : catalog.effect(m, b.effectName);
             if (fx == null || fx.isNone()) {
-                if (!b.isNone()) warnings.add(m + ": efeito \"" + b.effectName + "\" não existe na GP-150 e foi removido.");
+                if (!b.isNone()) warnings.add(m + Tr.t(": efeito \"", ": effect \"") + b.effectName + Tr.t("\" não existe na GP-150 e foi removido.", "\" doesn\'t exist on the GP-150 and was removed."));
                 ordered.put(m, new Block(m, false, "None"));
                 continue;
             }

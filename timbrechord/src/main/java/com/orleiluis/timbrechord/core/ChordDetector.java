@@ -1,5 +1,6 @@
 package com.orleiluis.timbrechord.core;
 
+import com.orleiluis.timbrechord.Tr;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +34,7 @@ public final class ChordDetector {
     private static final float F_MIN = 38f, F_MAX = 1080f;
 
     public static final String[] NOTES = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
+    private static final String[] NOTES_EN = {"C", "C#", "D", "E♭", "E", "F", "F#", "G", "A♭", "A", "B♭", "B"};
     private static final String[] NOTES_PT = {"Dó", "Dó#", "Ré", "Mi♭", "Mi", "Fá", "Fá#", "Sol", "Lá♭", "Lá", "Si♭", "Si"};
 
     // estados do caminho: 12 maiores, 12 menores, 12 diminutos
@@ -532,6 +534,7 @@ public final class ChordDetector {
     public synchronized String key() {
         if (chordTimeTotal < 90) return "";
         estimateKey();
+        if (!Tr.isPortuguese()) return NOTES[keyRoot] + (keyMinor ? "m" : "") + " (" + NOTES_EN[keyRoot] + (keyMinor ? " minor" : " major") + ")";
         return NOTES[keyRoot] + (keyMinor ? "m" : "") + " (" + NOTES_PT[keyRoot] + (keyMinor ? " menor" : " maior") + ")";
     }
 

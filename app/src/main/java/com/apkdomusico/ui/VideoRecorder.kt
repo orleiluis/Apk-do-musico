@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentUris
@@ -81,8 +83,8 @@ fun RecorderTab(vm: RecorderViewModel, metronome: MetronomeViewModel, modifier: 
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val locked = vm.recording || videoBusy
-            FilterChip(selected = !video, onClick = { video = false }, enabled = !locked, label = { Text("Áudio") })
-            FilterChip(selected = video, onClick = { video = true }, enabled = !locked, label = { Text("Vídeo (câmera)") })
+            FilterChip(selected = !video, onClick = { video = false }, enabled = !locked, label = { Text(stringResource(R.string.mode_audio)) })
+            FilterChip(selected = video, onClick = { video = true }, enabled = !locked, label = { Text(stringResource(R.string.mode_video)) })
         }
         if (video) {
             VideoRecorderPanel(metronome, onBusyChange = { videoBusy = it }, modifier = Modifier.weight(1f))
@@ -161,10 +163,10 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
             modifier.fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Gravar vídeo", style = MaterialTheme.typography.titleLarge)
-            Text("Para se filmar tocando, o app precisa da câmera e do microfone.")
+            Text(stringResource(R.string.record_video), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.video_permission_hint))
             Button(onClick = { askPermission.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }) {
-                Text("Permitir câmera e microfone")
+                Text(stringResource(R.string.allow_camera_mic))
             }
         }
         return
@@ -204,7 +206,7 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
             } else {
                 val other = if (front) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
                 if (try { controller.hasCamera(other) } catch (e: Exception) { false }) controller.cameraSelector = other
-                else message = "Nenhuma câmera encontrada neste aparelho."
+                else message = context.getString(R.string.no_camera)
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -228,9 +230,9 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
         val listener = androidx.core.util.Consumer<VideoRecordEvent> { event ->
             if (event is VideoRecordEvent.Finalize) {
                 if (event.hasError() && event.error != VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE) {
-                    message = "O vídeo não foi salvo (erro ${event.error})."
+                    message = context.getString(R.string.video_not_saved, event.error)
                 } else {
-                    message = if (usesGallery()) "Vídeo salvo na galeria, em Filmes/$VIDEO_FOLDER." else "Vídeo salvo."
+                    message = if (usesGallery()) context.getString(R.string.video_saved_gallery, VIDEO_FOLDER) else context.getString(R.string.video_saved)
                 }
                 recording = null
                 onBusyChange(false)
@@ -254,7 +256,7 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
                 controller.startRecording(options, AudioConfig.create(true), executor, listener)
             }
         } catch (e: Exception) {
-            message = "Não foi possível começar a gravar: ${e.message}"
+            message = context.getString(R.string.video_start_error, e.message ?: "")
             null
         }
         if (recording != null) {
@@ -302,23 +304,23 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
                     containerColor = if (recording != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 ),
                 modifier = Modifier.weight(1f).height(52.dp),
-            ) { Text(if (recording != null) "Parar vídeo" else "Gravar vídeo", fontSize = 18.sp) }
+            ) { Text(stringResource(if (recording != null) R.string.stop_video else R.string.record_video), fontSize = 18.sp) }
             OutlinedButton(onClick = { front = !front }, enabled = recording == null, modifier = Modifier.height(52.dp)) {
-                Text("Virar câmera")
+                Text(stringResource(R.string.flip_camera))
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Metrônomo junto (${metronome.bpm} BPM)")
-                Text("Sem fone, o clique também entra no vídeo.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.metronome_along, metronome.bpm))
+                Text(stringResource(R.string.no_headphones_click_hint), style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = withClick, onCheckedChange = { withClick = it }, enabled = recording == null)
         }
 
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
-        Text("Vídeos (${videos.size})", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.videos_count, videos.size), style = MaterialTheme.typography.titleSmall)
         LazyColumn(Modifier.heightIn(max = 200.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(videos, key = { it.uri.toString() }) { item ->
                 Card(Modifier.fillMaxWidth()) {
@@ -331,15 +333,15 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
                         TextButton(onClick = {
                             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(shareableUri(context, item), "video/mp4")
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            try { context.startActivity(intent) } catch (e: Exception) { message = "Nenhum app para assistir vídeos." }
-                        }) { Text("Assistir") }
+                            try { context.startActivity(intent) } catch (e: Exception) { message = context.getString(R.string.no_video_app) }
+                        }) { Text(stringResource(R.string.watch)) }
                         TextButton(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).setType("video/mp4")
                                 .putExtra(Intent.EXTRA_STREAM, shareableUri(context, item))
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            context.startActivity(Intent.createChooser(intent, "Compartilhar vídeo"))
-                        }) { Text("Enviar") }
-                        TextButton(onClick = { deleting = item }) { Text("Apagar") }
+                            context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_video)))
+                        }) { Text(stringResource(R.string.send)) }
+                        TextButton(onClick = { deleting = item }) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -349,20 +351,20 @@ private fun VideoRecorderPanel(metronome: MetronomeViewModel, onBusyChange: (Boo
     deleting?.let { item ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Apagar vídeo?") },
+            title = { Text(stringResource(R.string.delete_video_q)) },
             text = { Text(item.name) },
             confirmButton = {
                 TextButton(onClick = {
                     try {
                         if (item.file != null) item.file.delete() else context.contentResolver.delete(item.uri, null, null)
                     } catch (e: Exception) {
-                        message = "Não foi possível apagar: ${e.message}"
+                        message = context.getString(R.string.delete_error, e.message ?: "")
                     }
                     deleting = null
                     videos = listVideos(context)
-                }) { Text("Apagar") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

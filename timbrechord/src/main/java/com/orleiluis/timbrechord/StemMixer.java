@@ -16,12 +16,12 @@ final class StemMixer {
 
     static String label(String source) {
         switch (source) {
-            case "vocals": return "Voz";
-            case "guitar": return "Guitarra";
-            case "bass": return "Baixo";
-            case "drums": return "Bateria";
+            case "vocals": return Tr.t("Voz", "Vocals");
+            case "guitar": return Tr.t("Guitarra", "Guitar");
+            case "bass": return Tr.t("Baixo", "Bass");
+            case "drums": return Tr.t("Bateria", "Drums");
             case "piano": return "Piano";
-            case "other": return "Outros";
+            case "other": return Tr.t("Outros", "Other");
             default: return source;
         }
     }

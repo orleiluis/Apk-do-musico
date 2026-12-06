@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -43,11 +45,11 @@ private val Accent = Color(0xFFE0A030)
 private const val AULAS = 2
 
 private val Tabs = listOf(
-    "≡" to "Estúdio",
-    "♫" to "Tabs",
-    "▶" to "Aulas",
-    "♩" to "Metrônomo",
-    "●" to "Gravador",
+    "≡" to R.string.tab_studio,
+    "♫" to R.string.tab_tabs,
+    "▶" to R.string.tab_lessons,
+    "♩" to R.string.tab_metronome,
+    "●" to R.string.tab_recorder,
 )
 
 @Composable
@@ -90,7 +92,7 @@ fun AppRoot() {
                             selected = tab == index,
                             onClick = { tab = index },
                             icon = { Text(icon) },
-                            label = { Text(label, maxLines = 1) },
+                            label = { Text(stringResource(label), maxLines = 1) },
                         )
                     }
                     // Timbre Chord: abre por cima do app; voltar retorna para a aba em que você estava.
@@ -98,7 +100,7 @@ fun AppRoot() {
                         selected = false,
                         onClick = { openTimbreChord(activity, browser) },
                         icon = { Text("◆") },
-                        label = { Text("Timbre", maxLines = 1) },
+                        label = { Text(stringResource(R.string.tab_timbre), maxLines = 1) },
                     )
                 }
             },
@@ -119,7 +121,7 @@ fun AppRoot() {
 
 private fun openTimbreChord(activity: Activity, browser: BrowserState) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-        Toast.makeText(activity, "O Timbre Chord precisa do Android 10 ou mais novo.", Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, R.string.timbre_needs_android10, Toast.LENGTH_LONG).show()
         return
     }
     // A aula continua tocando enquanto o Timbre Chord está aberto (para ver os acordes dela).

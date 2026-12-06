@@ -1,5 +1,7 @@
 package com.apkdomusico.browser
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +93,7 @@ fun BrowserScreen(
                 onValueChange = { address = it },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium,
-                placeholder = { Text("Endereço ou pesquisa") },
+                placeholder = { Text(stringResource(R.string.address_or_search)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = {
                     state.load(address)
@@ -111,11 +113,11 @@ fun BrowserScreen(
             OutlinedButton(onClick = state::forward, enabled = state.canGoForward, contentPadding = Small) { Text("›") }
             OutlinedButton(onClick = state::reload, contentPadding = Small) { Text("⟳") }
             OutlinedButton(onClick = state::toggleBookmark, contentPadding = Small) {
-                Text(if (state.isBookmarked(state.url)) "★ Salvo" else "☆ Salvar")
+                Text(stringResource(if (state.isBookmarked(state.url)) R.string.bookmarked else R.string.bookmark))
             }
-            FilterChip(selected = study, onClick = { study = !study }, label = { Text("Modo estudo") })
-            TextButton(onClick = { state.openSecure() }) { Text("Abrir no navegador seguro") }
-            TextButton(onClick = { details = true }) { Text(if (state.problems.isEmpty()) "Detalhes" else "Detalhes (${state.problems.size})") }
+            FilterChip(selected = study, onClick = { study = !study }, label = { Text(stringResource(R.string.study_mode)) })
+            TextButton(onClick = { state.openSecure() }) { Text(stringResource(R.string.open_secure_browser)) }
+            TextButton(onClick = { details = true }) { Text(if (state.problems.isEmpty()) stringResource(R.string.details) else stringResource(R.string.details_count, state.problems.size)) }
         }
         if (state.progress in 1..99) {
             LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp))
@@ -135,14 +137,14 @@ fun BrowserScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "A página ficou em branco?",
+                    stringResource(R.string.page_blank_q),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
-                TextButton(onClick = state::reload) { Text("Recarregar") }
-                TextButton(onClick = { details = true }) { Text("Detalhes") }
-                TextButton(onClick = { state.openSecure() }) { Text("Abrir fora") }
+                TextButton(onClick = state::reload) { Text(stringResource(R.string.reload)) }
+                TextButton(onClick = { details = true }) { Text(stringResource(R.string.details)) }
+                TextButton(onClick = { state.openSecure() }) { Text(stringResource(R.string.open_outside)) }
             }
         }
 
@@ -168,10 +170,10 @@ fun BrowserScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FilterChip(selected = studyPanel == 0, onClick = { studyPanel = 0 }, label = { Text("Metrônomo") })
-                    FilterChip(selected = studyPanel == 1, onClick = { studyPanel = 1 }, label = { Text("Tablatura") })
+                    FilterChip(selected = studyPanel == 0, onClick = { studyPanel = 0 }, label = { Text(stringResource(R.string.tab_metronome)) })
+                    FilterChip(selected = studyPanel == 1, onClick = { studyPanel = 1 }, label = { Text(stringResource(R.string.tablature)) })
                     if (studyPanel == 1 && studyTab != null) {
-                        TextButton(onClick = { studyTab = null }) { Text("Trocar") }
+                        TextButton(onClick = { studyTab = null }) { Text(stringResource(R.string.change)) }
                     }
                 }
                 when {
@@ -208,8 +210,8 @@ private fun MiniMetronome(vm: MetronomeViewModel) {
             OutlinedButton(onClick = { vm.changeBpm(vm.bpm + 5) }, contentPadding = Small) { Text("+5") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = vm::toggle) { Text(if (vm.running) "Parar" else "Tocar") }
-            OutlinedButton(onClick = vm::tap) { Text("Tap tempo") }
+            Button(onClick = vm::toggle) { Text(stringResource(if (vm.running) R.string.stop else R.string.play)) }
+            OutlinedButton(onClick = vm::tap) { Text(stringResource(R.string.tap_tempo)) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TimeSignatures.forEach { sig ->
@@ -218,7 +220,7 @@ private fun MiniMetronome(vm: MetronomeViewModel) {
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Subdivisions.forEach { sub ->
-                FilterChip(selected = sub == vm.subdivision, onClick = { vm.changeSubdivision(sub) }, label = { Text(sub.label) })
+                FilterChip(selected = sub == vm.subdivision, onClick = { vm.changeSubdivision(sub) }, label = { Text(stringResource(sub.label)) })
             }
         }
     }
@@ -228,7 +230,7 @@ private fun MiniMetronome(vm: MetronomeViewModel) {
 private fun TabPicker(tabs: TabsViewModel, onPick: (File) -> Unit) {
     if (tabs.files.isEmpty()) {
         Text(
-            "Nenhuma tablatura na biblioteca. Abra um arquivo Guitar Pro na aba Tabs.",
+            stringResource(R.string.no_tabs_in_library),
             Modifier.padding(12.dp),
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -251,14 +253,14 @@ private fun PageDetailsDialog(state: BrowserState, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Detalhes da página") },
+        title = { Text(stringResource(R.string.page_details)) },
         text = {
             Column(
                 Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    "Se a página ficar em branco, toque em Copiar e mande este texto: ele mostra o que o site tentou carregar e não conseguiu.",
+                    stringResource(R.string.page_details_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 androidx.compose.foundation.text.selection.SelectionContainer {
@@ -267,8 +269,8 @@ private fun PageDetailsDialog(state: BrowserState, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(state.diagnosticText())) }) { Text("Copiar") }
+            TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(state.diagnosticText())) }) { Text(stringResource(R.string.copy)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

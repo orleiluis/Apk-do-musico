@@ -1,5 +1,6 @@
 package com.apkdomusico.tabs
 
+import com.apkdomusico.R
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -37,7 +38,7 @@ class TabsViewModel(app: Application) : AndroidViewModel(app) {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: "tablatura.gp"
         if (!isSupported(name)) {
-            message = "Formato não suportado: $name. Use Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML ou Capella."
+            message = ctx.getString(R.string.unsupported_format, name)
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -48,7 +49,7 @@ class TabsViewModel(app: Application) : AndroidViewModel(app) {
                 ctx.contentResolver.openInputStream(uri)!!.use { input -> target.outputStream().use { input.copyTo(it) } }
             }.isSuccess
             withContext(Dispatchers.Main) {
-                if (!ok) message = "Não foi possível copiar $name."
+                if (!ok) message = ctx.getString(R.string.copy_error, name)
                 refresh()
                 if (ok) opened = target
             }

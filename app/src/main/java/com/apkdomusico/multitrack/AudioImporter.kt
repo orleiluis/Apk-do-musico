@@ -1,5 +1,6 @@
 package com.apkdomusico.multitrack
 
+import com.apkdomusico.R
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
@@ -42,7 +43,7 @@ object AudioImporter {
     private fun decode(extractor: MediaExtractor, out: File) {
         val trackIndex = (0 until extractor.trackCount).firstOrNull {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        } ?: throw ImportException("O arquivo não tem áudio.")
+        } ?: throw ImportException(context.getString(R.string.file_has_no_audio))
         extractor.selectTrack(trackIndex)
         val format = extractor.getTrackFormat(trackIndex)
         val mime = format.getString(MediaFormat.KEY_MIME)!!
@@ -95,7 +96,7 @@ object AudioImporter {
                     }
                 }
             }
-            if (!writer.started) throw ImportException("Não foi possível decodificar o áudio.")
+            if (!writer.started) throw ImportException(context.getString(R.string.decode_error))
         } finally {
             writer.close()
             codec.stop()

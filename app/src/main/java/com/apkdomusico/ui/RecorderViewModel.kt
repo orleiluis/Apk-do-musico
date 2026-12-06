@@ -1,5 +1,6 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
 import android.app.Application
 import android.media.MediaPlayer
 import android.os.Environment
@@ -58,7 +59,7 @@ class RecorderViewModel(app: Application) : AndroidViewModel(app) {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val file = File(folder, "Gravacao_$stamp.wav")
         if (!NativeAudio.recordStart(file.absolutePath)) {
-            message = "Não foi possível abrir o microfone."
+            message = getApplication<Application>().getString(R.string.error_open_mic)
             return
         }
         message = null
@@ -98,7 +99,7 @@ class RecorderViewModel(app: Application) : AndroidViewModel(app) {
             }
             playing = file
         } catch (e: Exception) {
-            message = "Não foi possível tocar ${file.name}."
+            message = getApplication<Application>().getString(R.string.error_play_file, file.name)
             stopPlayback()
         }
     }
@@ -114,11 +115,11 @@ class RecorderViewModel(app: Application) : AndroidViewModel(app) {
         if (clean.isEmpty()) return
         val target = File(folder, "$clean.wav")
         if (target.exists()) {
-            message = "Já existe uma gravação com esse nome."
+            message = getApplication<Application>().getString(R.string.error_name_exists)
             return
         }
         if (playing == file) stopPlayback()
-        if (!file.renameTo(target)) message = "Não foi possível renomear."
+        if (!file.renameTo(target)) message = getApplication<Application>().getString(R.string.error_rename)
         refresh()
     }
 

@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -72,7 +74,7 @@ fun RecorderScreen(vm: RecorderViewModel, metronome: MetronomeViewModel, modifie
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Gravador", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.recorder_title), style = MaterialTheme.typography.titleLarge)
 
         Text(formatTime(vm.seconds), fontSize = 48.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         LinearProgressIndicator(
@@ -102,7 +104,7 @@ fun RecorderScreen(vm: RecorderViewModel, metronome: MetronomeViewModel, modifie
                 .fillMaxWidth()
                 .height(56.dp),
         ) {
-            Text(if (vm.recording) "Parar gravação" else "Gravar", fontSize = 20.sp)
+            Text(stringResource(if (vm.recording) R.string.stop_recording else R.string.record), fontSize = 20.sp)
         }
 
         Row(
@@ -111,9 +113,9 @@ fun RecorderScreen(vm: RecorderViewModel, metronome: MetronomeViewModel, modifie
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Metrônomo junto (${metronome.bpm} BPM)")
+                Text(stringResource(R.string.metronome_along, metronome.bpm))
                 Text(
-                    "Use fone para o clique não entrar na gravação.",
+                    stringResource(R.string.headphones_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -124,7 +126,7 @@ fun RecorderScreen(vm: RecorderViewModel, metronome: MetronomeViewModel, modifie
             Text(it, color = MaterialTheme.colorScheme.error)
         }
 
-        Text("Gravações (${vm.recordings.size})", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.recordings_count, vm.recordings.size), style = MaterialTheme.typography.titleSmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(vm.recordings, key = { it.absolutePath }) { file ->
                 RecordingRow(
@@ -143,30 +145,30 @@ fun RecorderScreen(vm: RecorderViewModel, metronome: MetronomeViewModel, modifie
         var name by remember(file) { mutableStateOf(file.nameWithoutExtension) }
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("Renomear") },
+            title = { Text(stringResource(R.string.rename)) },
             text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.rename(file, name)
                     renaming = null
-                }) { Text("Salvar") }
+                }) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     deleting?.let { file ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Apagar gravação?") },
+            title = { Text(stringResource(R.string.delete_recording_q)) },
             text = { Text(file.name) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.delete(file)
                     deleting = null
-                }) { Text("Apagar") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -193,13 +195,13 @@ private fun RecordingRow(
                 )
             }
             if (isPlaying) {
-                TextButton(onClick = onPlay) { Text("Parar") }
+                TextButton(onClick = onPlay) { Text(stringResource(R.string.stop)) }
             } else {
-                IconButton(onClick = onPlay) { Icon(Icons.Filled.PlayArrow, contentDescription = "Ouvir") }
+                IconButton(onClick = onPlay) { Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.listen)) }
             }
-            IconButton(onClick = onRename) { Icon(Icons.Filled.Edit, contentDescription = "Renomear") }
-            IconButton(onClick = onShare) { Icon(Icons.Filled.Share, contentDescription = "Compartilhar") }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Apagar") }
+            IconButton(onClick = onRename) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.rename)) }
+            IconButton(onClick = onShare) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share)) }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) }
         }
     }
 }
@@ -211,7 +213,7 @@ private fun share(context: Context, file: File) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Compartilhar gravação"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_recording)))
 }
 
 /** Duração de um WAV PCM 16 bits, lendo a taxa e os canais do cabeçalho. */

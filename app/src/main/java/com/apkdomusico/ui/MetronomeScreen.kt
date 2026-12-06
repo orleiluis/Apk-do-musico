@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +67,7 @@ fun MetronomeScreen(vm: MetronomeViewModel, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Metrônomo", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.metronome_title), style = MaterialTheme.typography.titleLarge)
 
         BeatLights(
             beats = vm.signature.beats,
@@ -105,16 +107,16 @@ fun MetronomeScreen(vm: MetronomeViewModel, modifier: Modifier = Modifier) {
                 },
                 modifier = Modifier.height(56.dp),
             ) {
-                Text(if (vm.running) "Parar" else "Tocar", fontSize = 20.sp)
+                Text(stringResource(if (vm.running) R.string.stop else R.string.play), fontSize = 20.sp)
             }
             OutlinedButton(onClick = vm::tap, modifier = Modifier.height(56.dp)) {
-                Text("Tap tempo", fontSize = 16.sp)
+                Text(stringResource(R.string.tap_tempo), fontSize = 16.sp)
             }
         }
 
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        Text("Compasso", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.time_signature), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TimeSignatures.forEach { sig ->
                 FilterChip(
@@ -125,26 +127,26 @@ fun MetronomeScreen(vm: MetronomeViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        Text("Subdivisão", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.subdivision), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Subdivisions.forEach { sub ->
                 FilterChip(
                     selected = sub == vm.subdivision,
                     onClick = { vm.changeSubdivision(sub) },
-                    label = { Text(sub.label) },
+                    label = { Text(stringResource(sub.label)) },
                 )
             }
         }
 
         if (vm.subdivision.value > 1) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text("Volume das subdivisões: ${(vm.subdivisionVolume * 100).roundToInt()}%")
+                Text(stringResource(R.string.subdivision_volume, (vm.subdivisionVolume * 100).roundToInt()))
                 Slider(value = vm.subdivisionVolume, onValueChange = vm::changeSubdivisionVolume, valueRange = 0f..1f)
             }
         }
 
         Text(
-            "O metrônomo continua tocando com a tela apagada ou em outro app. Para parar, use o botão aqui ou a notificação.",
+            stringResource(R.string.metronome_background_hint),
             style = MaterialTheme.typography.bodySmall,
         )
 
@@ -153,12 +155,12 @@ fun MetronomeScreen(vm: MetronomeViewModel, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Acentuar o tempo 1")
+            Text(stringResource(R.string.accent_beat_one))
             Switch(checked = vm.accent, onCheckedChange = { vm.toggleAccent() })
         }
 
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Volume: ${(vm.volume * 100).roundToInt()}%")
+            Text(stringResource(R.string.volume_percent, (vm.volume * 100).roundToInt()))
             Slider(value = vm.volume, onValueChange = vm::changeVolume, valueRange = 0f..1f)
         }
         Spacer(Modifier.height(8.dp))

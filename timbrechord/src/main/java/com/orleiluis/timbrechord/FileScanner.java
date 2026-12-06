@@ -85,7 +85,7 @@ final class FileScanner {
                     break;
                 }
             }
-            if (format == null) throw new IllegalStateException("sem áudio");
+            if (format == null) throw new IllegalStateException(Tr.t("sem áudio", "no audio"));
             long durationUs = format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) : 0;
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT);

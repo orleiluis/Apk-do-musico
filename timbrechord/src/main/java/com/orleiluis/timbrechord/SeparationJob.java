@@ -60,7 +60,7 @@ final class SeparationJob {
         songId = id;
         title = name;
         error = "";
-        stage = "Começando…";
+        stage = Tr.t("Começando…", "Starting…");
         progress = 0;
         etaSeconds = -1;
         cancelRequested = false;
@@ -97,11 +97,11 @@ final class SeparationJob {
                 lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "timbrechord:separacao");
                 lock.acquire(3 * 60 * 60 * 1000L);
             }
-            stage = "Preparando o modelo (só na primeira vez demora mais)";
+            stage = Tr.t("Preparando o modelo (só na primeira vez demora mais)", "Preparing the model (slower only the first time)");
             final ModelStore.Info info = ModelStore.prepare(app);
             check();
 
-            stage = "Lendo a música";
+            stage = Tr.t("Lendo a música", "Reading the song");
             final long frames = AudioDecoder.decode(app, uri, mix, new AudioDecoder.Progress() {
                 @Override
                 public boolean update(float fraction) {
@@ -111,7 +111,7 @@ final class SeparationJob {
             });
             check();
 
-            stage = "Carregando o modelo";
+            stage = Tr.t("Carregando o modelo", "Loading the model");
             // 2 linhas: com mais, cada uma reserva memória própria (no teste, 4 linhas usaram mais memória e foram mais lentas)
             int threads = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors()));
             // econômico: sem a reserva do ONNX Runtime, a memória volta ao sistema a cada trecho
@@ -120,7 +120,7 @@ final class SeparationJob {
 
             File part = StemStore.partialDir(app, id);
             ModelStore.deleteTree(part);
-            if (!part.mkdirs()) throw new java.io.IOException("não consegui criar a pasta das faixas");
+            if (!part.mkdirs()) throw new java.io.IOException(Tr.t("não consegui criar a pasta das faixas", "couldn\'t create the tracks folder"));
             final OutputStream[] streams = new OutputStream[info.sources.length];
             outs = streams;
             for (int i = 0; i < streams.length; i++)
@@ -130,7 +130,7 @@ final class SeparationJob {
             try (RandomAccessFile raf = new RandomAccessFile(mix, "r"); FileChannel ch = raf.getChannel()) {
                 pcm = ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
             }
-            stage = "Separando as faixas";
+            stage = Tr.t("Separando as faixas", "Separating the tracks");
             mark(app, id, name, progress);
             final long begin = SystemClock.elapsedRealtime();
             final byte[][] bytes = {new byte[0]};
@@ -192,9 +192,9 @@ final class SeparationJob {
             //noinspection ResultOfMethodCallIgnored
             marker(app).delete();
             ModelStore.deleteTree(StemStore.partialDir(app, id));
-            String why = e instanceof OutOfMemoryError ? "a memória do celular não foi suficiente"
+            String why = e instanceof OutOfMemoryError ? Tr.t("a memória do celular não foi suficiente", "the phone ran out of memory")
                     : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            error = "Não consegui separar as faixas: " + why + ".";
+            error = Tr.t("Não consegui separar as faixas: ", "Couldn\'t separate the tracks: ") + why + ".";
             stage = "";
             state = FAILED;
         } finally {
@@ -226,10 +226,14 @@ final class SeparationJob {
         //noinspection ResultOfMethodCallIgnored
         f.delete();
         String[] parts = text.split("\n", 3);
-        String where = parts.length > 0 && !parts[0].isEmpty() ? " em " + parts[0] + "%" : "";
-        String title = parts.length > 2 ? " de \u201c" + parts[2] + "\u201d" : "";
-        return "A separação" + title + " parou" + where + ": o Android fechou o app, provavelmente por falta de memória. "
-                + "Feche outros apps e tente de novo.";
+        String pct = parts.length > 0 && !parts[0].isEmpty() ? parts[0] + "%" : "";
+        String title = parts.length > 2 ? parts[2] : "";
+        if (Tr.isPortuguese()) {
+            return "A separação" + (title.isEmpty() ? "" : " de \u201c" + title + "\u201d") + " parou" + (pct.isEmpty() ? "" : " em " + pct)
+                    + ": o Android fechou o app, provavelmente por falta de memória. Feche outros apps e tente de novo.";
+        }
+        return "The separation" + (title.isEmpty() ? "" : " of \u201c" + title + "\u201d") + " stopped" + (pct.isEmpty() ? "" : " at " + pct)
+                + ": Android closed the app, probably because it ran out of memory. Close other apps and try again.";
     }
 
     private void check() throws StemSeparator.CancelledException {

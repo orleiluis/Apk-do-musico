@@ -21,9 +21,11 @@
         android:required="false" />
 
     <application
+        android:name=".MusicoApp"
         android:allowBackup="true"
         android:icon="@android:drawable/ic_btn_speak_now"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 

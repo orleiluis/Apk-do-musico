@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
@@ -39,6 +40,17 @@ import com.orleiluis.timbrechord.core.LiveAnalyzer;
  * Fontes: áudio interno do aparelho (o som do vídeo, via captura de reprodução) ou microfone.
  */
 public class CaptureService extends Service {
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLanguage.wrap(newBase));
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        Tr.init(this);
+    }
+
     static final String ACTION_START = "com.orleiluis.timbrechord.START";
     static final String ACTION_STOP = "com.orleiluis.timbrechord.STOP";
     static final String EXTRA_RESULT_CODE = "resultCode";
@@ -81,7 +93,7 @@ public class CaptureService extends Service {
                     bubbleChord.setText(chord.isEmpty() ? "—" : chord);
                     if (tick % 5 == 0) {
                         String key = AppState.analyzer.chords.key();
-                        bubbleInfo.setText(key.isEmpty() ? "ouvindo…" : "Tom " + key.replaceAll(" \\(.*", ""));
+                        bubbleInfo.setText(key.isEmpty() ? Tr.t("ouvindo…", "listening…") : Tr.t("Tom ", "Key ") + key.replaceAll(" \\(.*", ""));
                     }
                 }
             } else {
@@ -152,9 +164,9 @@ public class CaptureService extends Service {
                 MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                 int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
                 Intent data = intent.getParcelableExtra(EXTRA_RESULT_DATA);
-                if (data == null) throw new IllegalStateException("permissão de captura ausente");
+                if (data == null) throw new IllegalStateException(Tr.t("permissão de captura ausente", "capture permission missing"));
                 projection = manager.getMediaProjection(resultCode, data);
-                if (projection == null) throw new IllegalStateException("o sistema não liberou a captura");
+                if (projection == null) throw new IllegalStateException(Tr.t("o sistema não liberou a captura", "the system didn\'t allow capture"));
                 projection.registerCallback(projectionCallback, new Handler(Looper.getMainLooper()));
                 AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
                         .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
@@ -164,10 +176,10 @@ public class CaptureService extends Service {
                 builder.setAudioPlaybackCaptureConfig(config);
             }
             record = builder.build();
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("não foi possível abrir a entrada de áudio");
+            if (record.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException(Tr.t("não foi possível abrir a entrada de áudio", "couldn\'t open the audio input"));
             record.startRecording();
             if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
-                throw new IllegalStateException("a entrada de áudio está em uso por outro app");
+                throw new IllegalStateException(Tr.t("a entrada de áudio está em uso por outro app", "the audio input is in use by another app"));
 
             stopRequested = false;
             final AudioRecord source = record;
@@ -188,7 +200,7 @@ public class CaptureService extends Service {
             main.removeCallbacks(updater);
             main.post(updater);
         } catch (Exception e) {
-            lastError = "Não consegui começar a ouvir: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            lastError = Tr.t("Não consegui começar a ouvir: ", "Couldn\'t start listening: ") + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             stopCapture();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -263,7 +275,7 @@ public class CaptureService extends Service {
             bubbleInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             bubbleInfo.setTextColor(0xFF9AA7B4);
             bubbleInfo.setGravity(Gravity.CENTER);
-            bubbleInfo.setText("ouvindo…");
+            bubbleInfo.setText(Tr.t("ouvindo…", "listening…"));
             box.addView(bubbleInfo);
 
             final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
@@ -329,8 +341,8 @@ public class CaptureService extends Service {
 
     private Notification buildNotification(boolean mic, String chord) {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "Escuta de áudio", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Aparece enquanto o Timbre Chord está ouvindo a música.");
+        NotificationChannel channel = new NotificationChannel(CHANNEL, Tr.t("Escuta de áudio", "Audio listening"), NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription(Tr.t("Aparece enquanto o Timbre Chord está ouvindo a música.", "Shows while Timbre Chord is listening to the music."));
         nm.createNotificationChannel(channel);
 
         PendingIntent open = PendingIntent.getActivity(this, 0,
@@ -341,12 +353,12 @@ public class CaptureService extends Service {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.tc_ic_stat_note)
-                .setContentTitle(chord == null || chord.isEmpty() ? "Timbre Chord está ouvindo" : "Acorde: " + chord)
+                .setContentTitle(chord == null || chord.isEmpty() ? Tr.t("Timbre Chord está ouvindo", "Timbre Chord is listening") : Tr.t("Acorde: ", "Chord: ") + chord)
                 .setOnlyAlertOnce(true)
-                .setContentText(mic ? "Fonte: microfone" : "Fonte: áudio interno do aparelho")
+                .setContentText(mic ? Tr.t("Fonte: microfone", "Source: microphone") : Tr.t("Fonte: áudio interno do aparelho", "Source: device internal audio"))
                 .setContentIntent(open)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder((Icon) null, "Parar", stop).build())
+                .addAction(new Notification.Action.Builder((Icon) null, Tr.t("Parar", "Stop"), stop).build())
                 .build();
     }
 }

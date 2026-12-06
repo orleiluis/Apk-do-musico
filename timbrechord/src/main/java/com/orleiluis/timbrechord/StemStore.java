@@ -94,7 +94,7 @@ final class StemStore {
         }
         File d = dir(c, id);
         ModelStore.deleteTree(d);
-        if (!part.renameTo(d)) throw new IOException("não consegui guardar as faixas");
+        if (!part.renameTo(d)) throw new IOException(Tr.t("não consegui guardar as faixas", "couldn\'t save the tracks"));
         cleanPartials(c, id);
     }
 

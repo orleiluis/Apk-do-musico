@@ -1,5 +1,7 @@
 package com.apkdomusico.multitrack
 
+import com.apkdomusico.R
+import androidx.annotation.StringRes
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -26,10 +28,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Tool(val label: String, val hint: String) {
-    Select("↖ Selecionar", "Toque num clipe para selecionar. Arraste o clipe selecionado para mover, ou as bordas para cortar."),
-    Split("✂ Tesoura", "Toque num clipe no ponto onde quer dividir."),
-    Erase("⌫ Borracha", "Toque num clipe para apagar."),
+enum class Tool(@StringRes val label: Int, @StringRes val hint: Int) {
+    Select(R.string.tool_select, R.string.tool_select_hint),
+    Split(R.string.tool_split, R.string.tool_split_hint),
+    Erase(R.string.tool_erase, R.string.tool_erase_hint),
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -94,7 +96,11 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
     private var pollJob: Job? = null
     private var recordingFile: String? = null
 
+    private fun str(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
     init {
+        Edits.defaultTrackName = { n -> str(R.string.default_track_name, n) }
+        Edits.copySuffix = str(R.string.track_copy_suffix)
         refreshProjects()
     }
 
@@ -103,7 +109,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun createProject(name: String, bpm: Int) {
-        val p = store.create(name.ifBlank { "Projeto ${projects.size + 1}" }, bpm.coerceIn(30, 300))
+        val p = store.create(name.ifBlank { str(R.string.default_project_name, projects.size + 1) }, bpm.coerceIn(30, 300))
         refreshProjects()
         open(p.id)
     }
@@ -336,7 +342,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
             val ok = NativeAudio.transportPlay(position, clickOn)
             withContext(Dispatchers.Main) {
                 if (!ok) {
-                    message = "Não foi possível abrir a saída de áudio."
+                    message = str(R.string.error_audio_output)
                 } else {
                     playing = true
                     startPolling()
@@ -403,7 +409,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.Main) {
                 if (!rec) {
                     if (played) NativeAudio.transportStop()
-                    message = "Não foi possível abrir o microfone."
+                    message = str(R.string.error_open_mic)
                     return@withContext
                 }
                 recordingFile = name
@@ -432,7 +438,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
             val frames = NativeAudio.sourceLoad(path)
             withContext(Dispatchers.Main) {
                 if (frames <= 0 || trackId == null) {
-                    message = "A gravação ficou vazia."
+                    message = str(R.string.recording_empty)
                     return@withContext
                 }
                 val manual = (latencyAdjustMs * SAMPLE_RATE / 1000f).toLong()
@@ -460,7 +466,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
         val display = displayName(context, uri) ?: "audio"
         val name = "imp_" + System.currentTimeMillis() + ".wav"
         val out = store.audioFile(p.id, name)
-        busy = "Importando $display…"
+        busy = str(R.string.importing, display)
         viewModelScope.launch(Dispatchers.IO) {
             val result = runCatching { AudioImporter.decodeToWav(context, uri, out) }
             val frames = if (result.isSuccess) NativeAudio.sourceLoad(out.absolutePath) else -1
@@ -468,7 +474,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
                 busy = null
                 if (frames <= 0) {
                     out.delete()
-                    message = "Não foi possível importar $display. " + (result.exceptionOrNull()?.message ?: "")
+                    message = str(R.string.import_error, display) + " " + (result.exceptionOrNull()?.message ?: "")
                     return@withContext
                 }
                 addImportedClip(name, frames, display.substringBeforeLast('.'))
@@ -492,7 +498,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
             val frames = NativeAudio.sourceLoad(out.absolutePath)
             withContext(Dispatchers.Main) {
                 if (frames > 0) addImportedClip(name, frames, file.nameWithoutExtension)
-                else message = "Não foi possível abrir ${file.name}."
+                else message = str(R.string.open_file_error, file.name)
             }
         }
     }
@@ -520,7 +526,7 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
     fun exportMix(onDone: (File) -> Unit) {
         val p = project ?: return
         if (p.endFrame <= 0) {
-            message = "O projeto ainda não tem áudio."
+            message = str(R.string.project_no_audio)
             return
         }
         stop()
@@ -530,12 +536,12 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
         ).also { it.mkdirs() }
         val safe = p.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "_").trim().ifBlank { "mixagem" }
         val out = File(dir, "$safe.wav")
-        busy = "Exportando…"
+        busy = str(R.string.exporting)
         viewModelScope.launch(engineDispatcher) {
             val ok = NativeAudio.exportMix(out.absolutePath, p.endFrame + SAMPLE_RATE / 2)
             withContext(Dispatchers.Main) {
                 busy = null
-                if (ok) onDone(out) else message = "Não foi possível exportar."
+                if (ok) onDone(out) else message = str(R.string.export_error)
             }
         }
     }
