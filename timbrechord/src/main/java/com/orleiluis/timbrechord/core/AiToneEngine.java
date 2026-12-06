@@ -1,5 +1,6 @@
 package com.orleiluis.timbrechord.core;
 
+import com.orleiluis.timbrechord.Tr;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -26,10 +27,10 @@ public final class AiToneEngine {
     public static ToneChain generate(EffectCatalog catalog, String endpoint, String model, String apiKey,
                                      ToneAnalyzer.Features f, int style, String songTitle, String key,
                                      List<String> progression) throws Exception {
-        if (apiKey == null || apiKey.trim().isEmpty()) throw new Exception("Chave da API não configurada.");
+        if (apiKey == null || apiKey.trim().isEmpty()) throw new Exception(Tr.t("Chave da API não configurada.", "API key not set."));
         String url = endpoint == null || endpoint.trim().isEmpty() ? DEFAULT_ENDPOINT : endpoint.trim();
         String mdl = model == null || model.trim().isEmpty() ? DEFAULT_MODEL : model.trim();
-        if (!url.toLowerCase(Locale.ROOT).startsWith("https://")) throw new Exception("O endereço da API precisa começar com https://");
+        if (!url.toLowerCase(Locale.ROOT).startsWith("https://")) throw new Exception(Tr.t("O endereço da API precisa começar com https://", "The API address must start with https://"));
         String prompt = buildPrompt(catalog, f, style, songTitle, key, progression);
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -61,13 +62,13 @@ public final class AiToneEngine {
         if (code < 200 || code >= 300) throw new Exception("API: " + extractApiError(raw) + " (HTTP " + code + ")");
 
         ToneChain chain = parseResponse(raw);
-        chain.engine = "IA online (" + mdl + ")";
+        chain.engine = Tr.t("IA online (", "Online AI (") + mdl + ")";
         if (chain.name == null || chain.name.trim().isEmpty() || "Timbre Chord".equals(chain.name))
             chain.name = LocalToneEngine.shortName(songTitle, "Timbre IA");
         chain.notes.addAll(chain.normalize(catalog));
         ToneChain.Block amp = chain.block("AMP"), ns = chain.block("NS");
         if ((amp == null || amp.isNone()) && (ns == null || ns.isNone()))
-            throw new Exception("A IA não devolveu um amplificador válido. Tente de novo ou use a análise local.");
+            throw new Exception(Tr.t("A IA não devolveu um amplificador válido. Tente de novo ou use a análise local.", "The AI didn\'t return a valid amplifier. Try again or use the local analysis."));
         return chain;
     }
 
@@ -75,12 +76,12 @@ public final class AiToneEngine {
     public static ToneChain parseResponse(String raw) throws Exception {
         Map<String, Object> resp;
         try { resp = MiniJson.obj(MiniJson.parse(raw)); } catch (RuntimeException e) { resp = null; }
-        if (resp == null) throw new Exception("Resposta da API em formato inesperado.");
+        if (resp == null) throw new Exception(Tr.t("Resposta da API em formato inesperado.", "API response in an unexpected format."));
         String text = extractText(resp);
-        if (text.isEmpty()) throw new Exception("A IA não retornou parâmetros utilizáveis.");
+        if (text.isEmpty()) throw new Exception(Tr.t("A IA não retornou parâmetros utilizáveis.", "The AI didn\'t return usable parameters."));
         Map<String, Object> j;
         try { j = MiniJson.obj(MiniJson.parse(stripToJson(text))); } catch (RuntimeException e) { j = null; }
-        if (j == null) throw new Exception("A IA respondeu fora do formato combinado. Tente de novo.");
+        if (j == null) throw new Exception(Tr.t("A IA respondeu fora do formato combinado. Tente de novo.", "The AI replied outside the agreed format. Try again."));
         return ToneChain.fromJson(j);
     }
 
@@ -94,7 +95,7 @@ public final class AiToneEngine {
                 .append("Desligue ou omita blocos desnecessários. Gate (NR) moderado. Não use o módulo NS. ")
                 .append("Use os nomes de efeitos e de parâmetros exatamente como no catálogo e valores dentro dos limites. ")
                 .append("Retorne SOMENTE JSON válido, sem markdown, no formato: ")
-                .append("{\"name\":\"nome curto\",\"summary\":\"resumo curto em português do timbre e do porquê das escolhas\",\"blocks\":[")
+                .append("{\"name\":\"nome curto\",\"summary\":\"resumo curto " + Tr.t("em português", "em inglês (English)") + " do timbre e do porquê das escolhas\",\"blocks\":[")
                 .append("{\"module\":\"AMP\",\"effect\":\"UK 800\",\"enabled\":true,\"params\":{\"Gain\":60,\"Bass\":50}}]}. ")
                 .append("Módulos possíveis, na ordem do sinal: PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB.\n\n");
         sb.append("Música: ").append(songTitle == null || songTitle.trim().isEmpty() ? "(desconhecido)" : songTitle.trim()).append('\n');
@@ -155,10 +156,10 @@ public final class AiToneEngine {
         try {
             Map<String, Object> j = MiniJson.obj(MiniJson.parse(raw));
             Map<String, Object> e = j == null ? null : MiniJson.obj(j.get("error"));
-            if (e != null) return MiniJson.str(e, "message", "erro desconhecido");
+            if (e != null) return MiniJson.str(e, "message", Tr.t("erro desconhecido", "unknown error"));
         } catch (RuntimeException ignored) { }
         String r = raw == null ? "" : raw.trim();
-        if (r.isEmpty()) return "erro desconhecido";
+        if (r.isEmpty()) return Tr.t("erro desconhecido", "unknown error");
         return r.length() > 300 ? r.substring(0, 300) : r;
     }
 

@@ -1,5 +1,7 @@
 package com.apkdomusico.browser
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -96,8 +98,8 @@ fun BrowserHost(state: BrowserState, onAulasTab: Boolean, onExpand: () -> Unit) 
                     .background(MaterialTheme.colorScheme.surface),
             ) {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Janela da página", Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge)
-                    TextButton(onClick = state::closePopup) { Text("Fechar ✕") }
+                    Text(stringResource(R.string.popup_window), Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge)
+                    TextButton(onClick = state::closePopup) { Text(stringResource(R.string.close_x)) }
                 }
                 AndroidView(
                     factory = { popup.also { (it.parent as? ViewGroup)?.removeView(it) } },
@@ -124,8 +126,8 @@ fun BrowserHost(state: BrowserState, onAulasTab: Boolean, onExpand: () -> Unit) 
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("  ⠿ Aula", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelMedium)
-                TextButton(onClick = onExpand, contentPadding = SmallBar) { Text("Abrir", color = Color.White) }
+                Text(stringResource(R.string.mini_lesson), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                TextButton(onClick = onExpand, contentPadding = SmallBar) { Text(stringResource(R.string.open), color = Color.White) }
                 TextButton(
                     onClick = {
                         state.pauseMedia()

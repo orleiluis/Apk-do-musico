@@ -70,7 +70,7 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final int REQ_PERMISSIONS = 10, REQ_PROJECTION = 11, REQ_FILE = 13;
-    private static final String IDLE_HINT = "Abra um arquivo de música, ou toque em Ouvir e dê play em qualquer app (YouTube, player de música).";
+    private static String idleHint() { return Tr.t("Abra um arquivo de música, ou toque em Ouvir e dê play em qualquer app (YouTube, player de música).", "Open a music file, or tap Listen and press play in any app (YouTube, music player)."); }
     private static final int ACCENT = 0xFFFFB300, PANEL = 0xFF1A2028, MUTED = 0xFF9AA7B4;
     private static final float SPEED_MIN = 0.25f, SPEED_STEP = 0.05f;
     private static final int SPEED_MAX_STEP = 35, SPEED_NORMAL_STEP = 15;
@@ -134,8 +134,14 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLanguage.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Tr.init(this);
         setContentView(buildUi());
         showTab(false);
         if (savedInstanceState != null && savedInstanceState.getBoolean("stems", false)) showStemPanel(true);
@@ -146,8 +152,8 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null) handleShare(getIntent());
         String interrupted = SeparationJob.interruptedMessage(this);
         if (!interrupted.isEmpty())
-            new AlertDialog.Builder(this).setTitle("Separação interrompida").setMessage(interrupted).setPositiveButton("OK", null).show();
-        // carrega o catálogo de efeitos em segundo plano, para o primeiro "Gerar timbre" sair rápido
+            new AlertDialog.Builder(this).setTitle(Tr.t("Separação interrompida", "Separation interrupted")).setMessage(interrupted).setPositiveButton("OK", null).show();
+        // carrega o catálogo de efeitos em segundo plano, para o primeiro Tr.t("Gerar timbre", "Generate tone") sair rápido
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -193,13 +199,13 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(8), dp(4), dp(8), dp(4));
-        stemsButton = button("Separar faixas", new View.OnClickListener() {
+        stemsButton = button(Tr.t("Separar faixas", "Separate tracks"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showStemPanel(!stemPanelShown); }
         });
         stemsButton.setTextColor(ACCENT);
         bar.addView(stemsButton, lp(0, wrap, 1));
-        bar.addView(button("Arquivo", new View.OnClickListener() {
+        bar.addView(button(Tr.t("Arquivo", "File"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { pickFile(); }
         }), lp(wrap, wrap, 0));
@@ -232,7 +238,7 @@ public class MainActivity extends Activity {
         fileNote = label("", 12, MUTED);
         fileText.addView(fileNote, lp(match, wrap, 0));
         fileTop.addView(fileText, lp(0, wrap, 1));
-        fileTop.addView(button("Fechar", new View.OnClickListener() {
+        fileTop.addView(button(Tr.t("Fechar", "Close"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { closeFile(); }
         }), lp(wrap, wrap, 0));
@@ -291,11 +297,11 @@ public class MainActivity extends Activity {
 
         // abas
         tabs = new LinearLayout(this);
-        chordsTab = button("Acordes", new View.OnClickListener() {
+        chordsTab = button(Tr.t("Acordes", "Chords"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showTab(false); }
         });
-        toneTab = button("Timbre", new View.OnClickListener() {
+        toneTab = button(Tr.t("Timbre", "Tone"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showTab(true); }
         });
@@ -313,7 +319,7 @@ public class MainActivity extends Activity {
         stripView = new ChordStripView(this);
         chordPanel.addView(stripView, lp(match, 0, 1f));
 
-        infoView = label(IDLE_HINT, 13, MUTED);
+        infoView = label(idleHint(), 13, MUTED);
         infoView.setGravity(Gravity.CENTER);
         // o andamento pode sair no dobro ou na metade (70 ou 140?): tocar aqui corrige
         infoView.setOnClickListener(new View.OnClickListener() {
@@ -333,25 +339,25 @@ public class MainActivity extends Activity {
         controls.setGravity(Gravity.CENTER_VERTICAL);
         sourceSpinner = new Spinner(this);
         sourceSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Áudio interno", "Microfone"}));
+                new String[]{Tr.t("Áudio interno", "Internal audio"), Tr.t("Microfone", "Microphone")}));
         controls.addView(sourceSpinner, lp(0, wrap, 1));
-        listenButton = button("Ouvir", new View.OnClickListener() {
+        listenButton = button(Tr.t("Ouvir", "Listen"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { toggleListen(); }
         });
         controls.addView(listenButton, lp(wrap, wrap, 0));
-        controls.addView(button("Zerar", new View.OnClickListener() {
+        controls.addView(button(Tr.t("Zerar", "Reset"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 resetAnalysis();
                 forgetChart();
-                toast("Acordes e amostra de timbre zerados.");
+                toast(Tr.t("Acordes e amostra de timbre zerados.", "Chords and tone sample reset."));
             }
         }), lp(wrap, wrap, 0));
         chordPanel.addView(controls, lp(match, wrap, 0));
 
         simpleBox = new CheckBox(this);
-        simpleBox.setText("Acordes simples (só maiores e menores)");
+        simpleBox.setText(Tr.t("Acordes simples (só maiores e menores)", "Simple chords (major and minor only)"));
         simpleBox.setTextColor(MUTED);
         simpleBox.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -360,7 +366,7 @@ public class MainActivity extends Activity {
         chordPanel.addView(simpleBox, lp(match, wrap, 0));
 
         bubbleBox = new CheckBox(this);
-        bubbleBox.setText("Mostrar o acorde por cima de outros apps");
+        bubbleBox.setText(Tr.t("Mostrar o acorde por cima de outros apps", "Show the chord over other apps"));
         bubbleBox.setTextColor(MUTED);
         bubbleBox.setChecked(prefs().getBoolean("bubble", true));
         bubbleBox.setOnClickListener(new View.OnClickListener() {
@@ -384,17 +390,17 @@ public class MainActivity extends Activity {
         tone.setOrientation(LinearLayout.VERTICAL);
         tone.setPadding(dp(12), dp(8), dp(12), dp(12));
 
-        sampleView = label("Amostra de timbre: 0 s", 13, MUTED);
+        sampleView = label(Tr.t("Amostra de timbre: 0 s", "Tone sample: 0 s"), 13, MUTED);
         tone.addView(sampleView, lp(match, wrap, 0));
 
         styleSpinner = new Spinner(this);
-        styleSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, LocalToneEngine.STYLE_LABELS));
+        styleSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, LocalToneEngine.styleLabels()));
         tone.addView(styleSpinner, lp(match, wrap, 0));
 
         LinearLayout aiRow = new LinearLayout(this);
         aiRow.setGravity(Gravity.CENTER_VERTICAL);
         aiBox = new CheckBox(this);
-        aiBox.setText("Usar IA online");
+        aiBox.setText(Tr.t("Usar IA online", "Use online AI"));
         aiBox.setChecked(prefs().getBoolean("useAi", false));
         aiBox.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -404,24 +410,24 @@ public class MainActivity extends Activity {
             }
         });
         aiRow.addView(aiBox, lp(0, wrap, 1));
-        aiRow.addView(button("Configurar IA", new View.OnClickListener() {
+        aiRow.addView(button(Tr.t("Configurar IA", "Set up AI"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showAiSettings(); }
         }), lp(wrap, wrap, 0));
         tone.addView(aiRow, lp(match, wrap, 0));
 
         nameField = new EditText(this);
-        nameField.setHint("Nome do timbre (opcional)");
+        nameField.setHint(Tr.t("Nome do timbre (opcional)", "Tone name (optional)"));
         nameField.setSingleLine(true);
         nameField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         nameField.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
         nameField.setImeOptions(EditorInfo.IME_ACTION_DONE);
         tone.addView(nameField, lp(match, wrap, 0));
-        tone.addView(label("Em branco, o app usa o nome da música. No .prst da GP-150 cabem os 15 primeiros caracteres, sem acento.", 12, MUTED),
+        tone.addView(label(Tr.t("Em branco, o app usa o nome da música. No .prst da GP-150 cabem os 15 primeiros caracteres, sem acento.", "If blank, the app uses the song name. The GP-150 .prst holds the first 15 characters, without accents."), 12, MUTED),
                 lp(match, wrap, 0));
 
-        generateButton = button("Gerar timbre", new View.OnClickListener() {
+        generateButton = button(Tr.t("Gerar timbre", "Generate tone"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { generate(); }
         });
@@ -434,7 +440,7 @@ public class MainActivity extends Activity {
         exports.addView(exportButton(".prst", "prst"), lp(0, wrap, 1));
         tone.addView(exports, lp(match, wrap, 0));
 
-        statusView = label("TXT, JSON e PDF servem para qualquer pedaleira. O .prst é o preset pronto da Valeton GP-150.", 12, MUTED);
+        statusView = label(Tr.t("TXT, JSON e PDF servem para qualquer pedaleira. O .prst é o preset pronto da Valeton GP-150.", "TXT, JSON and PDF work for any pedalboard. The .prst is a ready-made Valeton GP-150 preset."), 12, MUTED);
         tone.addView(statusView, lp(match, wrap, 0));
 
         resultView = label("", 13, 0xFFE8EDF2);
@@ -467,13 +473,13 @@ public class MainActivity extends Activity {
             super(context);
             setClickable(true);
             setFocusable(true);
-            setContentDescription("Tocar");
+            setContentDescription(Tr.t("Tocar", "Play"));
         }
 
         void setPlaying(boolean value) {
             if (value == playing) return;
             playing = value;
-            setContentDescription(value ? "Pausar" : "Tocar");
+            setContentDescription(value ? Tr.t("Pausar", "Pause") : Tr.t("Tocar", "Play"));
             invalidate();
         }
 
@@ -564,7 +570,7 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ separação de faixas
 
-    /** Uma linha do painel: nome (toque = silenciar), barra de volume, porcentagem e "Só". */
+    /** Uma linha do painel: nome (toque = silenciar), barra de volume, porcentagem e Tr.t("Só", "Solo"). */
     private final class StemRow {
         final String source;
         final TextView name, percent;
@@ -609,7 +615,7 @@ public class MainActivity extends Activity {
             percent.setMinWidth(dp(46));
             percent.setGravity(Gravity.END);
             row.addView(percent, lp(wrap, wrap, 0));
-            solo = button("Só", new View.OnClickListener() {
+            solo = button(Tr.t("Só", "Solo"), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     StemMixer.shared.toggleSolo(source);
@@ -629,7 +635,7 @@ public class MainActivity extends Activity {
             boolean silent = muted || (!m.solo().isEmpty() && !soloed);
             int p = Math.round(g * 100);
             if (bar.getProgress() != p) bar.setProgress(p);
-            name.setText(StemMixer.label(source) + (muted ? " (mudo)" : ""));
+            name.setText(StemMixer.label(source) + (muted ? Tr.t(" (mudo)", " (muted)") : ""));
             name.setTextColor(silent ? 0xFF5F6B78 : 0xFFE8EDF2);
             percent.setText(p + "%");
             percent.setTextColor(p == 100 ? MUTED : ACCENT);
@@ -647,8 +653,8 @@ public class MainActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(label("Faixas separadas", 17, 0xFFE8EDF2), lp(0, wrap, 1));
-        TextView back = label("✕ Acordes", 13, MUTED);
+        head.addView(label(Tr.t("Faixas separadas", "Separated tracks"), 17, 0xFFE8EDF2), lp(0, wrap, 1));
+        TextView back = label(Tr.t("✕ Acordes", "✕ Chords"), 13, MUTED);
         back.setPadding(dp(12), dp(10), 0, dp(10));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -676,12 +682,12 @@ public class MainActivity extends Activity {
         stemRows.setOrientation(LinearLayout.VERTICAL);
         box.addView(stemRows, lp(match, wrap, 0));
 
-        stemNote = label("Toque no nome para silenciar a faixa; \"Só\" deixa tocando só ela. Até 150% para destacar uma faixa.", 12, MUTED);
+        stemNote = label(Tr.t("Toque no nome para silenciar a faixa; \"Só\" deixa tocando só ela. Até 150% para destacar uma faixa.", "Tap the name to mute the track; \"Solo\" plays only that one. Up to 150% to bring a track forward."), 12, MUTED);
         stemNote.setPadding(0, dp(6), 0, dp(6));
         box.addView(stemNote, lp(match, wrap, 0));
 
         LinearLayout buttons = new LinearLayout(this);
-        stemReset = button("Todas em 100%", new View.OnClickListener() {
+        stemReset = button(Tr.t("Todas em 100%", "All at 100%"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 StemMixer.shared.reset();
@@ -689,7 +695,7 @@ public class MainActivity extends Activity {
             }
         });
         buttons.addView(stemReset, lp(0, wrap, 1));
-        stemDelete = button("Apagar faixas", new View.OnClickListener() {
+        stemDelete = button(Tr.t("Apagar faixas", "Delete tracks"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { confirmDeleteStems(); }
         });
@@ -711,7 +717,7 @@ public class MainActivity extends Activity {
     private void showStemPanel(boolean show) {
         stemPanelShown = show;
         savedDirty = true;
-        stemsButton.setText(show ? "Voltar aos acordes" : "Separar faixas");
+        stemsButton.setText(show ? Tr.t("Voltar aos acordes", "Back to chords") : Tr.t("Separar faixas", "Separate tracks"));
         showTab(toneTabShown);
         refreshStems();
     }
@@ -740,7 +746,7 @@ public class MainActivity extends Activity {
         long free = getFilesDir().getUsableSpace();
         long need = StemStore.estimateBytes(FilePlayer.shared.durationMs(), 6) + 400L * 1024 * 1024;
         if (FilePlayer.shared.durationMs() > 0 && free < need) {
-            toast(String.format(Locale.US, "Falta espaço: a separação precisa de uns %d MB livres.", need / (1024 * 1024)));
+            toast(String.format(Locale.US, Tr.t("Falta espaço: a separação precisa de uns %d MB livres.", "Not enough space: separation needs about %d MB free."), need / (1024 * 1024)));
             return;
         }
         job.start(this, fileUri, AppState.chartId, fileName.isEmpty() ? FilePlayer.shared.title() : fileName);
@@ -751,10 +757,10 @@ public class MainActivity extends Activity {
         final StemStore.StemSet set = FilePlayer.shared.stems();
         if (set == null) return;
         new AlertDialog.Builder(this)
-                .setTitle("Apagar as faixas?")
-                .setMessage(String.format(Locale.US, "Libera %d MB. A música continua tocando inteira; para usar as barras de novo, é preciso separar outra vez.",
+                .setTitle(Tr.t("Apagar as faixas?", "Delete the tracks?"))
+                .setMessage(String.format(Locale.US, Tr.t("Libera %d MB. A música continua tocando inteira; para usar as barras de novo, é preciso separar outra vez.", "Frees %d MB. The song keeps playing in full; to use the sliders again, you will need to separate it again."),
                         set.bytes() / (1024 * 1024)))
-                .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
+                .setPositiveButton(Tr.t("Apagar", "Delete"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         FilePlayer p = FilePlayer.shared;
@@ -774,7 +780,7 @@ public class MainActivity extends Activity {
                         refreshStems();
                     }
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(Tr.t("Cancelar", "Cancel"), null)
                 .show();
     }
 
@@ -791,7 +797,7 @@ public class MainActivity extends Activity {
                     // troca sem voltar ao começo nem mudar play/pausa
                     StemMixer.shared.reset();
                     player.openStems(this, set, player.title(), player.positionMs(), player.isPlaying());
-                    toast("Faixas prontas: use as barras para mudar o volume de cada uma.");
+                    toast(Tr.t("Faixas prontas: use as barras para mudar o volume de cada uma.", "Tracks ready: use the sliders to change the volume of each one."));
                 }
             }
             savedDirty = true;
@@ -801,7 +807,7 @@ public class MainActivity extends Activity {
             job.acknowledge();
         }
         if (!stemPanelShown) {
-            stemsButton.setText(job.isRunning() ? String.format(Locale.US, "Separando %d%%", Math.round(job.progress() * 100)) : "Separar faixas");
+            stemsButton.setText(job.isRunning() ? String.format(Locale.US, Tr.t("Separando %d%%", "Separating %d%%"), Math.round(job.progress() * 100)) : Tr.t("Separar faixas", "Separate tracks"));
             return;
         }
 
@@ -812,28 +818,28 @@ public class MainActivity extends Activity {
         String action = "";
         if (modelAvailable == null) modelAvailable = ModelStore.available(this);
         if (!modelAvailable) {
-            info = "Esta compilação do app veio sem o modelo de separação. Use o APK gerado pelo GitHub Actions.";
+            info = Tr.t("Esta compilação do app veio sem o modelo de separação. Use o APK gerado pelo GitHub Actions.", "This build of the app came without the separation model. Use the APK built by GitHub Actions.");
         } else if (ready) {
-            info = "“" + player.title() + "” em 6 faixas. Mexa nas barras enquanto a música toca.";
+            info = "“" + player.title() + Tr.t("” em 6 faixas. Mexa nas barras enquanto a música toca.", "” in 6 tracks. Move the sliders while the song plays.");
         } else if (mine) {
-            info = String.format(Locale.US, "Separando “%s”: %d%%%s\n%s\nPode usar outros apps; o andamento aparece na notificação.",
+            info = String.format(Locale.US, Tr.t("Separando “%s”: %d%%%s\n%s\nPode usar outros apps; o andamento aparece na notificação.", "Separating “%s”: %d%%%s\n%s\nYou can use other apps; progress shows in the notification."),
                     job.title(), Math.round(job.progress() * 100),
                     job.etaSeconds() >= 0 ? " · " + SeparationService.eta(job.etaSeconds()) : "", job.stage());
-            action = "Cancelar";
+            action = Tr.t("Cancelar", "Cancel");
         } else if (running) {
-            info = String.format(Locale.US, "Separando outra música (“%s”): %d%%. Espere terminar ou cancele para separar esta.",
+            info = String.format(Locale.US, Tr.t("Separando outra música (“%s”): %d%%. Espere terminar ou cancele para separar esta.", "Separating another song (“%s”): %d%%. Wait for it to finish or cancel it to separate this one."),
                     job.title(), Math.round(job.progress() * 100));
-            action = "Cancelar a outra separação";
+            action = Tr.t("Cancelar a outra separação", "Cancel the other separation");
         } else if (!fileOpen()) {
-            info = "A separação funciona com arquivos de música do aparelho (MP3, M4A, FLAC, OGG, WAV). "
-                    + "O som do YouTube ou de outros apps não pode ser separado: ele não fica guardado no aparelho.";
-            action = "Escolher música";
+            info = Tr.t("A separação funciona com arquivos de música do aparelho (MP3, M4A, FLAC, OGG, WAV). ", "Separation works with music files on the device (MP3, M4A, FLAC, OGG, WAV). ")
+                    + Tr.t("O som do YouTube ou de outros apps não pode ser separado: ele não fica guardado no aparelho.", "Sound from YouTube or other apps can\'t be separated: it isn\'t stored on the device.");
+            action = Tr.t("Escolher música", "Choose song");
         } else {
             long mb = StemStore.estimateBytes(player.durationMs(), 6) / (1024 * 1024);
-            info = "Separa “" + player.title() + "” em voz, guitarra, baixo, bateria, piano e outros, com uma IA que roda no "
-                    + "próprio celular (nada é enviado). Leva alguns minutos, conforme o aparelho; dá para usar outros apps enquanto isso."
-                    + (mb > 0 ? String.format(Locale.US, " As faixas ocupam uns %d MB e ficam guardadas na lista abaixo.", mb) : "");
-            action = "Separar em 6 faixas";
+            info = Tr.t("Separa “", "Splits “") + player.title() + Tr.t("” em voz, guitarra, baixo, bateria, piano e outros, com uma IA que roda no ", "” into vocals, guitar, bass, drums, piano and other, with an AI that runs on the ")
+                    + Tr.t("próprio celular (nada é enviado). Leva alguns minutos, conforme o aparelho; dá para usar outros apps enquanto isso.", "phone itself (nothing is sent). It takes a few minutes, depending on the device; you can use other apps meanwhile.")
+                    + (mb > 0 ? String.format(Locale.US, Tr.t(" As faixas ocupam uns %d MB e ficam guardadas na lista abaixo.", " The tracks take about %d MB and are kept in the list below."), mb) : "");
+            action = Tr.t("Separar em 6 faixas", "Separate into 6 tracks");
         }
         if (!info.equals(stemInfo.getText().toString())) stemInfo.setText(info);
         stemAction.setVisibility(action.isEmpty() ? View.GONE : View.VISIBLE);
@@ -880,7 +886,7 @@ public class MainActivity extends Activity {
             return;
         }
         savedTitle.setVisibility(View.VISIBLE);
-        savedTitle.setText(String.format(Locale.US, "Músicas separadas (%d) · %s", sets.size(), megabytes(StemStore.totalBytes(sets))));
+        savedTitle.setText(String.format(Locale.US, Tr.t("Músicas separadas (%d) · %s", "Separated songs (%d) · %s"), sets.size(), megabytes(StemStore.totalBytes(sets))));
         for (final StemStore.StemSet set : sets) {
             boolean current = set.id.equals(playing);
             LinearLayout row = new LinearLayout(this);
@@ -889,7 +895,7 @@ public class MainActivity extends Activity {
             LinearLayout text = new LinearLayout(this);
             text.setOrientation(LinearLayout.VERTICAL);
             text.setPadding(0, dp(8), dp(8), dp(8));
-            TextView name = label((current ? "▶ " : "") + (set.title.isEmpty() ? "Música" : set.title), 14, current ? ACCENT : 0xFFE8EDF2);
+            TextView name = label((current ? "▶ " : "") + (set.title.isEmpty() ? Tr.t("Música", "Song") : set.title), 14, current ? ACCENT : 0xFFE8EDF2);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             text.addView(name, lp(match, wrap, 0));
@@ -922,7 +928,7 @@ public class MainActivity extends Activity {
         if (FilePlayer.shared.isStems() && set.id.equals(FilePlayer.shared.stems().id)) return;
         StemStore.StemSet fresh = StemStore.load(this, set.id); // marca como usada agora
         if (fresh == null) {
-            toast("Essas faixas não estão mais completas no aparelho.");
+            toast(Tr.t("Essas faixas não estão mais completas no aparelho.", "These tracks are no longer complete on the device."));
             savedDirty = true;
             return;
         }
@@ -946,9 +952,9 @@ public class MainActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Apagar \u201c" + set.title + "\u201d?")
-                .setMessage("Libera " + megabytes(set.bytes()) + ". Para usar as barras nessa música de novo, é preciso separar outra vez.")
-                .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
+                .setTitle(Tr.t("Apagar \u201c", "Delete \u201c") + set.title + "\u201d?")
+                .setMessage(Tr.t("Libera ", "Frees ") + megabytes(set.bytes()) + Tr.t(". Para usar as barras nessa música de novo, é preciso separar outra vez.", ". To use the sliders on this song again, you will need to separate it again."))
+                .setPositiveButton(Tr.t("Apagar", "Delete"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         StemStore.delete(MainActivity.this, set.id);
@@ -956,7 +962,7 @@ public class MainActivity extends Activity {
                         refreshStems();
                     }
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(Tr.t("Cancelar", "Cancel"), null)
                 .show();
     }
 
@@ -967,7 +973,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(pick, REQ_FILE);
         } catch (Exception e) {
-            toast("Não encontrei um seletor de arquivos neste aparelho.");
+            toast(Tr.t("Não encontrei um seletor de arquivos neste aparelho.", "Couldn\'t find a file picker on this device."));
         }
     }
 
@@ -981,7 +987,7 @@ public class MainActivity extends Activity {
                 if (!c.isNull(1)) size = c.getLong(1);
             }
         } catch (Exception ignored) { }
-        if (name == null || name.isEmpty()) name = "Arquivo de música";
+        if (name == null || name.isEmpty()) name = Tr.t("Arquivo de música", "Music file");
         // o mesmo arquivo (nome e tamanho) reaproveita os acordes já analisados
         String chartId = "f_" + Integer.toHexString((name + "|" + size).hashCode()) + "_" + size;
         name = name.replaceAll("\\.[A-Za-z0-9]{2,4}$", "");
@@ -1021,20 +1027,20 @@ public class MainActivity extends Activity {
     private void askOverlayPermission() {
         if (Settings.canDrawOverlays(this)) return;
         new AlertDialog.Builder(this)
-                .setTitle("Acorde por cima de outros apps")
-                .setMessage("Para o acorde aparecer em um quadrinho enquanto você usa o YouTube ou o player de música, "
-                        + "o Android precisa da permissão \"Sobrepor a outros apps\". Sem ela, o acorde aparece só na notificação.")
-                .setPositiveButton("Abrir a permissão", new DialogInterface.OnClickListener() {
+                .setTitle(Tr.t("Acorde por cima de outros apps", "Chord over other apps"))
+                .setMessage(Tr.t("Para o acorde aparecer em um quadrinho enquanto você usa o YouTube ou o player de música, ", "For the chord to appear in a small box while you use YouTube or the music player, ")
+                        + Tr.t("o Android precisa da permissão \"Sobrepor a outros apps\". Sem ela, o acorde aparece só na notificação.", "Android needs the \"Display over other apps\" permission. Without it, the chord only shows in the notification."))
+                .setPositiveButton(Tr.t("Abrir a permissão", "Open the permission"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         try {
                             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
                         } catch (Exception e) {
-                            toast("Abra Configurações > Apps > Timbre Chord > Sobrepor a outros apps.");
+                            toast(Tr.t("Abra Configurações > Apps > Timbre Chord > Sobrepor a outros apps.", "Open Settings > Apps > Timbre Chord > Display over other apps."));
                         }
                     }
                 })
-                .setNegativeButton("Agora não", null)
+                .setNegativeButton(Tr.t("Agora não", "Not now"), null)
                 .show();
     }
 
@@ -1060,7 +1066,7 @@ public class MainActivity extends Activity {
 
     private void showPlaybackRate() {
         boolean normal = Math.abs(playbackRate - 1f) < 0.001f;
-        speedLabel.setText(String.format(Locale.US, "Velocidade %.2fx", playbackRate));
+        speedLabel.setText(String.format(Locale.US, Tr.t("Velocidade %.2fx", "Speed %.2fx"), playbackRate));
         speedLabel.setTextColor(normal ? MUTED : ACCENT);
     }
 
@@ -1103,7 +1109,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (FilePlayer.shared.isLoaded()) {
-            toast("O arquivo aberto já está sendo analisado. Feche o arquivo para ouvir outro app.");
+            toast(Tr.t("O arquivo aberto já está sendo analisado. Feche o arquivo para ouvir outro app.", "The open file is already being analyzed. Close the file to listen to another app."));
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1124,7 +1130,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(ask, REQ_PROJECTION);
         } catch (Exception e) {
-            toast("Este aparelho não liberou a captura do áudio interno. Use a fonte Microfone.");
+            toast(Tr.t("Este aparelho não liberou a captura do áudio interno. Use a fonte Microfone.", "This device doesn\'t allow internal audio capture. Use the Microphone source."));
         }
     }
 
@@ -1137,7 +1143,7 @@ public class MainActivity extends Activity {
         try {
             startForegroundService(i);
         } catch (Exception e) {
-            toast("Não consegui iniciar a escuta: " + e.getMessage());
+            toast(Tr.t("Não consegui iniciar a escuta: ", "Could not start listening: ") + e.getMessage());
         }
     }
 
@@ -1146,7 +1152,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode != REQ_PERMISSIONS) return;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) toggleListen();
-        else toast("Sem a permissão de áudio o app não consegue ouvir a música. O som é só analisado, nunca gravado.");
+        else toast(Tr.t("Sem a permissão de áudio o app não consegue ouvir a música. O som é só analisado, nunca gravado.", "Without audio permission the app can\'t hear the music. The sound is only analyzed, never recorded."));
     }
 
     @Override
@@ -1161,7 +1167,7 @@ public class MainActivity extends Activity {
             startCapture(false, resultCode, data);
             if (bubbleBox.isChecked()) askOverlayPermission();
         }
-        else toast("Captura não autorizada. Para ouvir o áudio interno é preciso aceitar o aviso do Android.");
+        else toast(Tr.t("Captura não autorizada. Para ouvir o áudio interno é preciso aceitar o aviso do Android.", "Capture not allowed. To listen to internal audio you need to accept the Android prompt."));
     }
 
     // ------------------------------------------------------------------ atualização da tela
@@ -1169,7 +1175,7 @@ public class MainActivity extends Activity {
     private void refresh() {
         LiveAnalyzer a = AppState.analyzer;
         boolean listening = CaptureService.running;
-        listenButton.setText(listening ? "Parar" : "Ouvir");
+        listenButton.setText(listening ? Tr.t("Parar", "Stop") : Tr.t("Ouvir", "Listen"));
         sourceSpinner.setEnabled(!listening);
 
         FilePlayer player = FilePlayer.shared;
@@ -1215,19 +1221,19 @@ public class MainActivity extends Activity {
             // música inteira analisada: o andamento dela, fixo; senão, o medido ao vivo (últimos 30 s)
             float bpm = songBpm();
             if (!key.isEmpty()) {
-                info.append("Tom: ").append(key);
+                info.append(Tr.t("Tom: ", "Key: ")).append(key);
                 String relative = a.chords.relativeKey();
-                if (!relative.isEmpty()) info.append(" · relativo: ").append(relative);
+                if (!relative.isEmpty()) info.append(Tr.t(" · relativo: ", " · relative: ")).append(relative);
             }
             if (bpm >= 25) info.append(info.length() > 0 ? "  ·  " : "").append(Math.round(bpm)).append(" BPM");
             if (listening) {
                 int bars = Math.min(8, Math.round(a.level() * 16));
-                info.append(info.length() > 0 ? "  ·  " : "").append("nível ");
+                info.append(info.length() > 0 ? "  ·  " : "").append(Tr.t("nível ", "level "));
                 for (int i = 0; i < 8; i++) info.append(i < bars ? '●' : '○');
                 if (a.seconds() > 3 && a.level() < 0.002f)
-                    info.append("\nSem som chegando: confira se a música está tocando. Alguns apps bloqueiam a captura; nesse caso use a fonte Microfone.");
+                    info.append(Tr.t("\nSem som chegando: confira se a música está tocando. Alguns apps bloqueiam a captura; nesse caso use a fonte Microfone.", "\nNo sound coming in: check that the music is playing. Some apps block capture; in that case use the Microphone source."));
             } else if (info.length() == 0 && chart.isEmpty()) {
-                info.append(IDLE_HINT);
+                info.append(idleHint());
             }
             String status = chartStatus(chart, fileMode, listening);
             if (!status.isEmpty()) info.append(info.length() > 0 ? "\n" : "").append(status);
@@ -1238,8 +1244,8 @@ public class MainActivity extends Activity {
             if (tickCount % 90 == 0 || (chart.isComplete() && chart.isDirty())) saveChart();
 
             double sample = a.tone.seconds();
-            sampleView.setText(String.format(Locale.US, "Amostra de timbre: %.0f s%s", sample,
-                    sample < 8 ? " (deixe tocar pelo menos 8 s; 30 s ou mais dá um resultado melhor)" : ""));
+            sampleView.setText(String.format(Locale.US, Tr.t("Amostra de timbre: %.0f s%s", "Tone sample: %.0f s%s"), sample,
+                    sample < 8 ? Tr.t(" (deixe tocar pelo menos 8 s; 30 s ou mais dá um resultado melhor)", " (let it play at least 8 s; 30 s or more gives a better result)") : ""));
         }
 
         // a barra do arquivo fica na tela enquanto houver um arquivo escolhido, mesmo se ele falhar ao tocar
@@ -1252,10 +1258,10 @@ public class MainActivity extends Activity {
             boolean playing = player.isPlaying();
             filePlay.setPlaying(playing);
             String problem = player.error();
-            String note = !problem.isEmpty() ? problem + " Toque no botão para tentar de novo."
-                    : playing ? "Tocando"
-                    : player.isEnded() ? "Fim da música · toque no botão para ouvir de novo"
-                    : "Pausado · toque no botão para tocar";
+            String note = !problem.isEmpty() ? problem + Tr.t(" Toque no botão para tentar de novo.", " Tap the button to try again.")
+                    : playing ? Tr.t("Tocando", "Playing")
+                    : player.isEnded() ? Tr.t("Fim da música · toque no botão para ouvir de novo", "End of song · tap the button to listen again")
+                    : Tr.t("Pausado · toque no botão para tocar", "Paused · tap the button to play");
             if (!note.equals(fileNote.getText().toString())) {
                 fileNote.setText(note);
                 fileNote.setTextColor(problem.isEmpty() ? MUTED : 0xFFFF8A80);
@@ -1281,8 +1287,8 @@ public class MainActivity extends Activity {
     private String chartStatus(ChordChart chart, boolean fileMode, boolean listening) {
         if (fileMode) {
             FileScanner scanner = FileScanner.shared;
-            if (scanner.isRunning()) return String.format(Locale.US, "Analisando a música inteira: %d%%", Math.round(scanner.progress() * 100));
-            return chart.isComplete() ? "Música inteira analisada: o próximo acorde aparece adiantado." : "";
+            if (scanner.isRunning()) return String.format(Locale.US, Tr.t("Analisando a música inteira: %d%%", "Analyzing the whole song: %d%%"), Math.round(scanner.progress() * 100));
+            return chart.isComplete() ? Tr.t("Música inteira analisada: o próximo acorde aparece adiantado.", "Whole song analyzed: the next chord shows up ahead of time.") : "";
         }
         return "";
     }
@@ -1309,7 +1315,7 @@ public class MainActivity extends Activity {
         }
         generating = true;
         generateButton.setEnabled(false);
-        generateButton.setText(useAi ? "Consultando a IA…" : "Gerando…");
+        generateButton.setText(useAi ? Tr.t("Consultando a IA…", "Asking the AI…") : Tr.t("Gerando…", "Generating…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -1322,7 +1328,7 @@ public class MainActivity extends Activity {
                         try {
                             chain = AiToneEngine.generate(catalog, endpoint, model, apiKey, features, style, title, key, progression);
                         } catch (Exception e) {
-                            problem = "A IA não respondeu (" + e.getMessage() + "). Usei a análise local.";
+                            problem = Tr.t("A IA não respondeu (", "The AI didn\'t respond (") + e.getMessage() + Tr.t("). Usei a análise local.", "). Used the local analysis.");
                         }
                     }
                     if (chain == null) {
@@ -1337,7 +1343,7 @@ public class MainActivity extends Activity {
                     chain.progression.addAll(progression.subList(0, Math.min(progression.size(), 160)));
                 } catch (Exception e) {
                     chain = null;
-                    problem = "Não consegui gerar o timbre: " + e.getMessage();
+                    problem = Tr.t("Não consegui gerar o timbre: ", "Could not generate the tone: ") + e.getMessage();
                 }
                 final ToneChain result = chain;
                 final String message = problem;
@@ -1347,11 +1353,11 @@ public class MainActivity extends Activity {
                     public void run() {
                         generating = false;
                         generateButton.setEnabled(true);
-                        generateButton.setText("Gerar timbre");
+                        generateButton.setText(Tr.t("Gerar timbre", "Generate tone"));
                         if (result != null) {
                             lastChain = result;
                             resultView.setText(text);
-                            statusView.setText("Pronto. Escolha o arquivo: TXT, JSON e PDF servem para qualquer pedaleira; o .prst é o preset da Valeton GP-150.");
+                            statusView.setText(Tr.t("Pronto. Escolha o arquivo: TXT, JSON e PDF servem para qualquer pedaleira; o .prst é o preset da Valeton GP-150.", "Done. Choose the file: TXT, JSON and PDF work for any pedalboard; the .prst is the Valeton GP-150 preset."));
                         }
                         if (message != null) toast(message);
                     }
@@ -1372,17 +1378,17 @@ public class MainActivity extends Activity {
         final ChordChart chart = AppState.chart;
         final float shown = songBpm(), scale = chart.tempoScale();
         if (shown < 15) {
-            toast("O andamento ainda não foi medido.");
+            toast(Tr.t("O andamento ainda não foi medido.", "The tempo hasn\'t been measured yet."));
             return;
         }
         final float measured = shown / scale;
         final float[] scales = {0.5f, 1f, 2f};
         String[] items = new String[3];
-        String[] names = {"metade", "medido", "dobro"};
+        String[] names = {Tr.t("metade", "half"), Tr.t("medido", "measured"), Tr.t("dobro", "double")};
         for (int i = 0; i < 3; i++)
             items[i] = Math.round(measured * scales[i]) + " BPM (" + names[i] + ")" + (scales[i] == scale ? "  ✓" : "");
         new AlertDialog.Builder(this)
-                .setTitle("Andamento")
+                .setTitle(Tr.t("Andamento", "Tempo"))
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1391,7 +1397,7 @@ public class MainActivity extends Activity {
                         refresh();
                     }
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(Tr.t("Cancelar", "Cancel"), null)
                 .show();
     }
 
@@ -1405,28 +1411,28 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(8), dp(20), 0);
         final EditText key = new EditText(this);
-        key.setHint("Chave da API (sk-…)");
+        key.setHint(Tr.t("Chave da API (sk-…)", "API key (sk-…)"));
         key.setSingleLine(true);
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setText(prefs().getString("apiKey", ""));
         final EditText model = new EditText(this);
-        model.setHint("Modelo");
+        model.setHint(Tr.t("Modelo", "Model"));
         model.setSingleLine(true);
         model.setText(prefs().getString("model", AiToneEngine.DEFAULT_MODEL));
         final EditText endpoint = new EditText(this);
-        endpoint.setHint("Endereço da API");
+        endpoint.setHint(Tr.t("Endereço da API", "API address"));
         endpoint.setSingleLine(true);
         endpoint.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         endpoint.setText(prefs().getString("endpoint", AiToneEngine.DEFAULT_ENDPOINT));
-        box.addView(label("A IA é opcional. Com ela, o app envia o nome da música, os acordes e as medidas do som (nunca o áudio) "
-                + "para o serviço abaixo, usando a sua chave. A chave fica guardada só neste aparelho.", 13, MUTED));
+        box.addView(label(Tr.t("A IA é opcional. Com ela, o app envia o nome da música, os acordes e as medidas do som (nunca o áudio) ", "The AI is optional. With it, the app sends the song name, the chords and the sound measurements (never the audio) ")
+                + Tr.t("para o serviço abaixo, usando a sua chave. A chave fica guardada só neste aparelho.", "to the service below, using your key. The key is stored only on this device."), 13, MUTED));
         box.addView(key);
         box.addView(model);
         box.addView(endpoint);
         new AlertDialog.Builder(this)
-                .setTitle("IA online")
+                .setTitle(Tr.t("IA online", "Online AI"))
                 .setView(box)
-                .setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
+                .setPositiveButton(Tr.t("Salvar", "Save"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         prefs().edit()
@@ -1436,7 +1442,7 @@ public class MainActivity extends Activity {
                                 .apply();
                     }
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(Tr.t("Cancelar", "Cancel"), null)
                 .show();
     }
 
@@ -1445,7 +1451,7 @@ public class MainActivity extends Activity {
     private void export(String kind) {
         final ToneChain chain = lastChain;
         if (chain == null) {
-            toast("Gere o timbre primeiro.");
+            toast(Tr.t("Gere o timbre primeiro.", "Generate the tone first."));
             return;
         }
         try {
@@ -1471,8 +1477,8 @@ public class MainActivity extends Activity {
                 bytes = PrstWriter.create(AppState.prstTemplate(this), catalog, chain);
                 mime = "application/octet-stream";
                 name = base + ".prst";
-                extra = "\n\nPreset \"" + PrstWriter.presetName(chain.name) + "\" no formato da Valeton GP-150. "
-                        + "Importe pelo programa ou app da Valeton.";
+                extra = "\n\nPreset \"" + PrstWriter.presetName(chain.name) + Tr.t("\" no formato da Valeton GP-150. ", "\" in Valeton GP-150 format. ")
+                        + Tr.t("Importe pelo programa ou app da Valeton.", "Import it with the Valeton software or app.");
             } else {
                 bytes = ChainExporter.toText(chain, catalog).getBytes(StandardCharsets.UTF_8);
                 mime = "text/plain";
@@ -1481,21 +1487,21 @@ public class MainActivity extends Activity {
             final Uri uri = saveToDownloads(name, mime, bytes);
             final String shareMime = mime;
             new AlertDialog.Builder(this)
-                    .setTitle("Arquivo salvo")
+                    .setTitle(Tr.t("Arquivo salvo", "File saved"))
                     .setMessage("Downloads/TimbreChord/" + name + extra)
                     .setPositiveButton("OK", null)
-                    .setNeutralButton("Compartilhar", new DialogInterface.OnClickListener() {
+                    .setNeutralButton(Tr.t("Compartilhar", "Share"), new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
                             Intent send = new Intent(Intent.ACTION_SEND).setType(shareMime)
                                     .putExtra(Intent.EXTRA_STREAM, uri)
                                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(Intent.createChooser(send, "Compartilhar arquivo"));
+                            startActivity(Intent.createChooser(send, Tr.t("Compartilhar arquivo", "Share file")));
                         }
                     })
                     .show();
         } catch (Exception e) {
-            toast("Não consegui salvar o arquivo: " + e.getMessage());
+            toast(Tr.t("Não consegui salvar o arquivo: ", "Could not save the file: ") + e.getMessage());
         }
     }
 
@@ -1514,9 +1520,9 @@ public class MainActivity extends Activity {
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/TimbreChord");
         Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-        if (uri == null) throw new java.io.IOException("o Android recusou a criação do arquivo");
+        if (uri == null) throw new java.io.IOException(Tr.t("o Android recusou a criação do arquivo", "Android refused to create the file"));
         try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-            if (out == null) throw new java.io.IOException("não foi possível abrir o arquivo para escrita");
+            if (out == null) throw new java.io.IOException(Tr.t("não foi possível abrir o arquivo para escrita", "could not open the file for writing"));
             out.write(bytes);
         }
         return uri;

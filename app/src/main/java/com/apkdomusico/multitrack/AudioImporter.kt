@@ -1,5 +1,7 @@
 package com.apkdomusico.multitrack
 
+import androidx.annotation.StringRes
+import com.apkdomusico.R
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
@@ -17,7 +19,8 @@ import java.nio.ByteOrder
  */
 object AudioImporter {
 
-    class ImportException(message: String) : Exception(message)
+    /** Erro de importação; [res] é o texto para mostrar, no idioma do app. */
+    class ImportException(@StringRes val res: Int) : Exception("import error")
 
     fun decodeToWav(context: Context, uri: Uri, out: File) {
         val extractor = MediaExtractor()
@@ -42,7 +45,7 @@ object AudioImporter {
     private fun decode(extractor: MediaExtractor, out: File) {
         val trackIndex = (0 until extractor.trackCount).firstOrNull {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        } ?: throw ImportException("O arquivo não tem áudio.")
+        } ?: throw ImportException(R.string.file_has_no_audio)
         extractor.selectTrack(trackIndex)
         val format = extractor.getTrackFormat(trackIndex)
         val mime = format.getString(MediaFormat.KEY_MIME)!!
@@ -95,7 +98,7 @@ object AudioImporter {
                     }
                 }
             }
-            if (!writer.started) throw ImportException("Não foi possível decodificar o áudio.")
+            if (!writer.started) throw ImportException(R.string.decode_error)
         } finally {
             writer.close()
             codec.stop()

@@ -175,7 +175,7 @@ final class FilePlayer {
                     break;
                 }
             }
-            if (format == null) throw new IllegalStateException("o arquivo não tem áudio");
+            if (format == null) throw new IllegalStateException(Tr.t("o arquivo não tem áudio", "the file has no audio"));
             if (format.containsKey(MediaFormat.KEY_DURATION)) durationUs = format.getLong(MediaFormat.KEY_DURATION);
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             // pede PCM de 16 bits; alguns aparelhos entregam float mesmo assim (tratado abaixo)
@@ -309,7 +309,7 @@ final class FilePlayer {
         } catch (Exception e) {
             if (!stopRequested) {
                 // o arquivo continua escolhido: a barra mostra o motivo e o botão tenta de novo
-                error = "Não consegui tocar o arquivo: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()) + ".";
+                error = Tr.t("Não consegui tocar o arquivo: ", "Couldn\'t play the file: ") + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()) + ".";
                 failed = true;
                 wantPlaying = false;
             }
@@ -413,7 +413,7 @@ final class FilePlayer {
             }
         } catch (Exception e) {
             if (!stopRequested) {
-                error = "Não consegui tocar as faixas: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()) + ".";
+                error = Tr.t("Não consegui tocar as faixas: ", "Couldn\'t play the tracks: ") + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()) + ".";
                 failed = true;
                 wantPlaying = false;
             }
@@ -432,7 +432,7 @@ final class FilePlayer {
 
     private static AudioTrack newTrack(int rate, int channels) {
         int mask = channels == 1 ? AudioFormat.CHANNEL_OUT_MONO : AudioFormat.CHANNEL_OUT_STEREO;
-        if (channels > 2) throw new IllegalStateException("arquivos com mais de 2 canais não são suportados");
+        if (channels > 2) throw new IllegalStateException(Tr.t("arquivos com mais de 2 canais não são suportados", "files with more than 2 channels are not supported"));
         int min = AudioTrack.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT);
         return new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()

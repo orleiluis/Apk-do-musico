@@ -1,5 +1,7 @@
 package com.apkdomusico.tabs
 
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.webkit.WebResourceRequest
@@ -59,12 +61,12 @@ private fun TabLibrary(vm: TabsViewModel, modifier: Modifier) {
         if (uri != null) vm.import(uri)
     }
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Tablaturas", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.tabs_title), style = MaterialTheme.typography.titleLarge)
         Button(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("Abrir arquivo Guitar Pro", fontSize = 18.sp)
+            Text(stringResource(R.string.open_guitar_pro), fontSize = 18.sp)
         }
         Text(
-            "Abre .gp, .gp3, .gp4, .gp5, .gpx, MusicXML e Capella. O arquivo fica guardado aqui na biblioteca.",
+            stringResource(R.string.tabs_formats_hint),
             style = MaterialTheme.typography.bodySmall,
         )
         vm.message?.let {
@@ -78,7 +80,7 @@ private fun TabLibrary(vm: TabsViewModel, modifier: Modifier) {
                             Text(f.nameWithoutExtension, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(f.extension.uppercase(), style = MaterialTheme.typography.bodySmall)
                         }
-                        TextButton(onClick = { deleting = f }) { Text("Remover") }
+                        TextButton(onClick = { deleting = f }) { Text(stringResource(R.string.remove)) }
                     }
                 }
             }
@@ -87,15 +89,15 @@ private fun TabLibrary(vm: TabsViewModel, modifier: Modifier) {
     deleting?.let { f ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Remover da biblioteca?") },
+            title = { Text(stringResource(R.string.remove_from_library_q)) },
             text = { Text(f.name) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.delete(f)
                     deleting = null
-                }) { Text("Remover") }
+                }) { Text(stringResource(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -105,7 +107,7 @@ private fun TabViewer(vm: TabsViewModel, file: File, modifier: Modifier) {
     BackHandler { vm.opened = null }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { vm.opened = null }) { Text("‹ Biblioteca") }
+            TextButton(onClick = { vm.opened = null }) { Text(stringResource(R.string.back_library)) }
             Text(file.nameWithoutExtension, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
         }
         TabWebView(vm.folder, file, Modifier.fillMaxSize())
@@ -145,7 +147,7 @@ fun TabWebView(folder: File, file: File, modifier: Modifier = Modifier) {
                             loader.shouldInterceptRequest(request.url)
                     }
                     val url = "https://appassets.androidplatform.net/assets/tabs/viewer.html?file=" +
-                        Uri.encode("/tabs/" + Uri.encode(file.name))
+                        Uri.encode("/tabs/" + Uri.encode(file.name)) + "&lang=" + ctx.getString(R.string.web_lang)
                     loadUrl(url)
                     webView = this
                 }

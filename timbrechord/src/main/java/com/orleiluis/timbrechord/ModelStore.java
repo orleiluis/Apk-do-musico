@@ -74,7 +74,7 @@ final class ModelStore {
             File[] old = root.listFiles();
             if (old != null) for (File f : old) if (!f.getName().equals(version)) deleteTree(f);
             deleteTree(dir);
-            if (!dir.mkdirs()) throw new IOException("não consegui criar a pasta do modelo");
+            if (!dir.mkdirs()) throw new IOException(Tr.t("não consegui criar a pasta do modelo", "couldn\'t create the model folder"));
             copy(c.getAssets().open(ASSETS + "/" + graph), new File(dir, graph));
             for (com.orleiluis.timbrechord.core.OrtStemModel.Part p : com.orleiluis.timbrechord.core.OrtStemModel.partsFrom(json))
                 if (!p.file.equals(graph)) copy(c.getAssets().open(ASSETS + "/" + p.file), new File(dir, p.file));
@@ -83,8 +83,8 @@ final class ModelStore {
                  OutputStream out = new BufferedOutputStream(new FileOutputStream(part), 1 << 20)) {
                 HalfFloats.expand(in, out);
             }
-            if (!part.renameTo(new File(dir, data))) throw new IOException("não consegui gravar os pesos do modelo");
-            if (!ready.createNewFile()) throw new IOException("não consegui marcar o modelo como pronto");
+            if (!part.renameTo(new File(dir, data))) throw new IOException(Tr.t("não consegui gravar os pesos do modelo", "couldn\'t write the model weights"));
+            if (!ready.createNewFile()) throw new IOException(Tr.t("não consegui marcar o modelo como pronto", "couldn\'t mark the model as ready"));
         }
         info.path = new File(dir, graph).getAbsolutePath();
         info.dir = dir;

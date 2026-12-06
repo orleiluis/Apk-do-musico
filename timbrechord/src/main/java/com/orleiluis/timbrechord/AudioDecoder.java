@@ -47,7 +47,7 @@ final class AudioDecoder {
                     break;
                 }
             }
-            if (format == null) throw new IOException("o arquivo não tem áudio");
+            if (format == null) throw new IOException(Tr.t("o arquivo não tem áudio", "the file has no audio"));
             long durationUs = format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) : 0;
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
@@ -135,7 +135,7 @@ final class AudioDecoder {
                 bytes = writeFrames(file, rl.output(), rr.output(), Math.min(a, b), bytes);
                 written += Math.min(a, b);
             }
-            if (written == 0) throw new IOException("o arquivo não tem som");
+            if (written == 0) throw new IOException(Tr.t("o arquivo não tem som", "the file has no sound"));
             return written;
         } finally {
             if (codec != null) {

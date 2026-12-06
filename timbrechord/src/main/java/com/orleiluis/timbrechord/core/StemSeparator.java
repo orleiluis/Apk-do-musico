@@ -1,5 +1,6 @@
 package com.orleiluis.timbrechord.core;
 
+import com.orleiluis.timbrechord.Tr;
 import java.nio.FloatBuffer;
 
 /**
@@ -32,7 +33,7 @@ public final class StemSeparator {
     }
 
     public static final class CancelledException extends Exception {
-        public CancelledException() { super("separação cancelada"); }
+        public CancelledException() { super(Tr.t("separação cancelada", "separation cancelled")); }
     }
 
     private final StemModel model;

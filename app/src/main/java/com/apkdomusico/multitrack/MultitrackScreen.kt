@@ -1,5 +1,8 @@
 package com.apkdomusico.multitrack
 
+import com.apkdomusico.ui.LanguageButton
+import com.apkdomusico.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,13 +77,16 @@ private fun ProjectList(vm: MultitrackViewModel, modifier: Modifier) {
         modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Estúdio multipista", style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.studio_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            LanguageButton()
+        }
         Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("Novo projeto", fontSize = 18.sp)
+            Text(stringResource(R.string.new_project), fontSize = 18.sp)
         }
         if (vm.projects.isEmpty()) {
             Text(
-                "Crie um projeto para gravar várias pistas, importar uma base e exportar a mixagem.",
+                stringResource(R.string.studio_empty_hint),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -91,11 +97,11 @@ private fun ProjectList(vm: MultitrackViewModel, modifier: Modifier) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${p.tracks.size} pistas · ${p.bpm} BPM · ${formatClock(p.endFrame)}",
+                                stringResource(R.string.project_summary, p.tracks.size, p.bpm, formatClock(p.endFrame)),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        TextButton(onClick = { deleting = p }) { Text("Apagar") }
+                        TextButton(onClick = { deleting = p }) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -107,10 +113,10 @@ private fun ProjectList(vm: MultitrackViewModel, modifier: Modifier) {
         var bpm by remember { mutableStateOf("100") }
         AlertDialog(
             onDismissRequest = { creating = false },
-            title = { Text("Novo projeto") },
+            title = { Text(stringResource(R.string.new_project)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Nome") }, singleLine = true)
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
                     OutlinedTextField(
                         bpm, { bpm = it.filter(Char::isDigit).take(3) }, label = { Text("BPM") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -121,24 +127,24 @@ private fun ProjectList(vm: MultitrackViewModel, modifier: Modifier) {
                 TextButton(onClick = {
                     vm.createProject(name, bpm.toIntOrNull() ?: 100)
                     creating = false
-                }) { Text("Criar") }
+                }) { Text(stringResource(R.string.create)) }
             },
-            dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { creating = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     deleting?.let { p ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Apagar \"${p.name}\"?") },
-            text = { Text("As pistas e o áudio gravado neste projeto serão apagados.") },
+            title = { Text(stringResource(R.string.delete_named_q, p.name)) },
+            text = { Text(stringResource(R.string.delete_project_hint)) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.deleteProject(p.id)
                     deleting = null
-                }) { Text("Apagar") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -164,7 +170,7 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
         if (uri != null) vm.importAudio(uri)
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.startRecording() else vm.message = "Sem permissão de microfone não dá para gravar."
+        if (ok) vm.startRecording() else vm.message = context.getString(R.string.no_mic_permission)
     }
 
     val selected = vm.selectedClip?.let { project.clip(it) }
@@ -190,7 +196,7 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = vm::close) { Text("‹ Projetos") }
+            TextButton(onClick = vm::close) { Text(stringResource(R.string.back_projects)) }
             Text(
                 project.name,
                 modifier = Modifier.weight(1f).clickable { settingsOpen = true },
@@ -198,8 +204,8 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = vm::undo, enabled = vm.canUndo) { Text("Desfazer") }
-            TextButton(onClick = vm::redo, enabled = vm.canRedo) { Text("Refazer") }
+            TextButton(onClick = vm::undo, enabled = vm.canUndo) { Text(stringResource(R.string.undo)) }
+            TextButton(onClick = vm::redo, enabled = vm.canRedo) { Text(stringResource(R.string.redo)) }
         }
 
         // Transporte
@@ -210,7 +216,7 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
         ) {
             OutlinedButton(onClick = { vm.seek(0) }, contentPadding = SmallPadding) { Text("⏮") }
             Button(onClick = vm::togglePlay, contentPadding = SmallPadding, enabled = !vm.recording) {
-                Text(if (vm.playing && !vm.recording) "■ Parar" else "▶ Tocar")
+                Text(stringResource(if (vm.playing && !vm.recording) R.string.stop_symbol else R.string.play_symbol))
             }
             Button(
                 onClick = {
@@ -218,9 +224,9 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                 },
                 contentPadding = SmallPadding,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) { Text(if (vm.recording) "■ Parar" else "● Gravar") }
+            ) { Text(stringResource(if (vm.recording) R.string.stop_symbol else R.string.record_symbol)) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(formatBars(project, vm.position), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.bar_position, formatBars(project, vm.position)), fontWeight = FontWeight.Bold)
                 Text(formatClock(vm.position), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -229,21 +235,21 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(selected = vm.clickOn, onClick = { vm.clickOn = !vm.clickOn }, label = { Text("Clique ${project.bpm}") })
+            FilterChip(selected = vm.clickOn, onClick = { vm.clickOn = !vm.clickOn }, label = { Text(stringResource(R.string.click_bpm, project.bpm)) })
             OutlinedButton(
                 onClick = { vm.clickSubdivision = listOf(1, 2, 3, 4, 6).let { l -> l[(l.indexOf(vm.clickSubdivision) + 1) % l.size] } },
                 contentPadding = SmallPadding,
-            ) { Text("Subdiv. ${subdivisionName(vm.clickSubdivision)}") }
-            FilterChip(selected = vm.snapOn, onClick = { vm.snapOn = !vm.snapOn }, label = { Text("Grade") })
+            ) { Text(stringResource(R.string.subdiv_label, subdivisionName(vm.clickSubdivision))) }
+            FilterChip(selected = vm.snapOn, onClick = { vm.snapOn = !vm.snapOn }, label = { Text(stringResource(R.string.grid)) })
             OutlinedButton(onClick = { vm.pixelsPerSecond = (pps / 1.5f).coerceAtLeast(10f) }, contentPadding = SmallPadding) { Text("−") }
-            Text("Zoom")
+            Text(stringResource(R.string.zoom))
             OutlinedButton(onClick = { vm.pixelsPerSecond = (pps * 1.5f).coerceAtMost(800f) }, contentPadding = SmallPadding) { Text("+") }
-            OutlinedButton(onClick = { importDialog = true }, contentPadding = SmallPadding) { Text("Importar") }
+            OutlinedButton(onClick = { importDialog = true }, contentPadding = SmallPadding) { Text(stringResource(R.string.import_btn)) }
             OutlinedButton(onClick = vm::addTrack, contentPadding = SmallPadding, enabled = project.tracks.size < MAX_TRACKS) {
-                Text("+ Pista")
+                Text(stringResource(R.string.add_track))
             }
-            OutlinedButton(onClick = { vm.exportMix { share(context, it, "Compartilhar mixagem") } }, contentPadding = SmallPadding) {
-                Text("Exportar WAV")
+            OutlinedButton(onClick = { vm.exportMix { share(context, it, context.getString(R.string.share_mix)) } }, contentPadding = SmallPadding) {
+                Text(stringResource(R.string.export_wav))
             }
         }
 
@@ -325,23 +331,23 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(selected = vm.loopOn, onClick = vm::toggleLoop, label = { Text("⟳ Looper") })
+                FilterChip(selected = vm.loopOn, onClick = vm::toggleLoop, label = { Text(stringResource(R.string.looper)) })
                 OutlinedButton(onClick = vm::markA, contentPadding = SmallPadding) {
-                    Text(if (vm.loopA >= 0) "A ${formatBars(project, vm.loopA).removePrefix("Compasso ")}" else "Marcar A")
+                    Text(if (vm.loopA >= 0) "A ${formatBars(project, vm.loopA)}" else stringResource(R.string.mark_a))
                 }
                 OutlinedButton(onClick = vm::markB, contentPadding = SmallPadding) {
-                    Text(if (vm.loopB >= 0) "B ${formatBars(project, vm.loopB).removePrefix("Compasso ")}" else "Marcar B")
+                    Text(if (vm.loopB >= 0) "B ${formatBars(project, vm.loopB)}" else stringResource(R.string.mark_b))
                 }
                 if (vm.loopA >= 0 || vm.loopB >= 0) {
-                    TextButton(onClick = vm::clearLoop) { Text("Limpar A/B") }
+                    TextButton(onClick = vm::clearLoop) { Text(stringResource(R.string.clear_ab)) }
                 }
                 FilterChip(
                     selected = vm.speed != 1f,
                     onClick = { speedDialog = true },
-                    label = { Text("Velocidade ${(vm.speed * 100).roundToInt()}%") },
+                    label = { Text(stringResource(R.string.speed_percent, (vm.speed * 100).roundToInt())) },
                 )
                 if (vm.recording && (vm.loopOn || vm.speed != 1f)) {
-                    Text("Gravando: velocidade normal, sem loop", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.recording_normal_speed), style = MaterialTheme.typography.bodySmall)
                 }
             }
             Row(
@@ -350,20 +356,20 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Tool.entries.forEach { t ->
-                    FilterChip(selected = vm.tool == t, onClick = { vm.tool = t }, label = { Text(t.label) })
+                    FilterChip(selected = vm.tool == t, onClick = { vm.tool = t }, label = { Text(stringResource(t.label)) })
                 }
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = vm::splitSelectedAtPlayhead, enabled = hasSel) { Text("Dividir no cursor") }
-                TextButton(onClick = vm::copySelected, enabled = hasSel) { Text("Copiar") }
-                TextButton(onClick = vm::paste, enabled = vm.clipboard != null) { Text("Colar no cursor") }
-                TextButton(onClick = vm::duplicateSelected, enabled = hasSel) { Text("Duplicar") }
-                TextButton(onClick = { fadeDialog = true }, enabled = hasSel) { Text("Fades e ganho") }
-                TextButton(onClick = { vm.moveSelectedTrack(-1) }, enabled = hasSel) { Text("↑ Pista") }
-                TextButton(onClick = { vm.moveSelectedTrack(+1) }, enabled = hasSel) { Text("↓ Pista") }
-                TextButton(onClick = vm::deleteSelected, enabled = hasSel) { Text("Apagar") }
+                TextButton(onClick = vm::splitSelectedAtPlayhead, enabled = hasSel) { Text(stringResource(R.string.split_at_cursor)) }
+                TextButton(onClick = vm::copySelected, enabled = hasSel) { Text(stringResource(R.string.copy)) }
+                TextButton(onClick = vm::paste, enabled = vm.clipboard != null) { Text(stringResource(R.string.paste_at_cursor)) }
+                TextButton(onClick = vm::duplicateSelected, enabled = hasSel) { Text(stringResource(R.string.duplicate)) }
+                TextButton(onClick = { fadeDialog = true }, enabled = hasSel) { Text(stringResource(R.string.fades_gain)) }
+                TextButton(onClick = { vm.moveSelectedTrack(-1) }, enabled = hasSel) { Text(stringResource(R.string.track_up)) }
+                TextButton(onClick = { vm.moveSelectedTrack(+1) }, enabled = hasSel) { Text(stringResource(R.string.track_down)) }
+                TextButton(onClick = vm::deleteSelected, enabled = hasSel) { Text(stringResource(R.string.delete)) }
             }
             Text(
-                vm.tool.hint,
+                stringResource(vm.tool.hint),
                 Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -393,11 +399,11 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
 private fun SpeedDialog(vm: MultitrackViewModel, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Velocidade: ${(vm.speed * 100).roundToInt()}%") },
+        title = { Text(stringResource(R.string.speed_title, (vm.speed * 100).roundToInt())) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Muda o andamento sem mudar o tom, para estudar devagar. O clique acompanha. Na gravação toca sempre em 100%.",
+                    stringResource(R.string.speed_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Slider(
@@ -420,7 +426,7 @@ private fun SpeedDialog(vm: MultitrackViewModel, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
     )
 }
 
@@ -465,7 +471,7 @@ private fun TrackHeader(
             Toggle("●", armed, MaterialTheme.colorScheme.error, onArm)
         }
         Text(
-            "Vol ${(track.volume * 100).roundToInt()}%",
+            stringResource(R.string.vol_percent, (track.volume * 100).roundToInt()),
             fontSize = 11.sp,
             modifier = Modifier.clickable(onClick = onOpen),
         )
@@ -501,18 +507,18 @@ private fun ProjectSettingsDialog(vm: MultitrackViewModel, project: Project, onD
     var latency by remember { mutableFloatStateOf(vm.latencyAdjustMs) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Projeto") },
+        title = { Text(stringResource(R.string.project)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nome") }, singleLine = true)
-                Text("BPM: ${bpm.roundToInt()}")
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+                Text(stringResource(R.string.bpm_value, bpm.roundToInt()))
                 Slider(bpm, { bpm = it }, valueRange = 30f..300f)
-                Text("Tempos por compasso: ${beats.roundToInt()}")
+                Text(stringResource(R.string.beats_per_bar, beats.roundToInt()))
                 Slider(beats, { beats = it }, valueRange = 1f..12f, steps = 10)
-                Text("Ajuste de latência da gravação: ${latency.roundToInt()} ms")
+                Text(stringResource(R.string.latency_adjust, latency.roundToInt()))
                 Slider(latency, { latency = it }, valueRange = -100f..300f)
                 Text(
-                    "Se as gravações ficarem atrasadas em relação à base, aumente. Se ficarem adiantadas, diminua.",
+                    stringResource(R.string.latency_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -522,9 +528,9 @@ private fun ProjectSettingsDialog(vm: MultitrackViewModel, project: Project, onD
                 vm.edit { it.copy(name = name.ifBlank { it.name }, bpm = bpm.roundToInt(), beatsPerBar = beats.roundToInt()) }
                 vm.setLatencyAdjust(latency.roundToInt().toFloat())
                 onDismiss()
-            }) { Text("Salvar") }
+            }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -536,30 +542,30 @@ private fun TrackDialog(vm: MultitrackViewModel, track: Track, onDismiss: () -> 
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pista") },
+        title = { Text(stringResource(R.string.track)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nome") }, singleLine = true)
-                Text("Volume: ${(volume * 100).roundToInt()}%")
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+                Text(stringResource(R.string.volume_percent, (volume * 100).roundToInt()))
                 Slider(volume, { volume = it }, valueRange = 0f..2f)
-                Text("Pan: " + when {
-                    pan < -0.02f -> "${(-pan * 100).roundToInt()}% esquerda"
-                    pan > 0.02f -> "${(pan * 100).roundToInt()}% direita"
-                    else -> "centro"
+                Text(when {
+                    pan < -0.02f -> stringResource(R.string.pan_left, (-pan * 100).roundToInt())
+                    pan > 0.02f -> stringResource(R.string.pan_right, (pan * 100).roundToInt())
+                    else -> stringResource(R.string.pan_center)
                 })
                 Slider(pan, { pan = it }, valueRange = -1f..1f)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = {
                         vm.edit { Edits.duplicateTrack(it, track.id) }
                         onDismiss()
-                    }) { Text("Duplicar pista") }
+                    }) { Text(stringResource(R.string.duplicate_track)) }
                     OutlinedButton(onClick = {
                         vm.edit { Edits.clearTrack(it, track.id) }
                         onDismiss()
-                    }) { Text("Limpar") }
+                    }) { Text(stringResource(R.string.clear)) }
                 }
                 TextButton(onClick = { confirmDelete = true }) {
-                    Text(if (confirmDelete) "Toque de novo para apagar a pista" else "Apagar pista", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(if (confirmDelete) R.string.tap_again_delete_track else R.string.delete_track), color = MaterialTheme.colorScheme.error)
                 }
                 if (confirmDelete) {
                     Button(
@@ -568,7 +574,7 @@ private fun TrackDialog(vm: MultitrackViewModel, track: Track, onDismiss: () -> 
                             onDismiss()
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Apagar \"${track.name}\"") }
+                    ) { Text(stringResource(R.string.delete_named, track.name)) }
                 }
             }
         },
@@ -576,9 +582,9 @@ private fun TrackDialog(vm: MultitrackViewModel, track: Track, onDismiss: () -> 
             TextButton(onClick = {
                 vm.edit { p -> Edits.updateTrack(p, track.id) { it.copy(name = name.ifBlank { it.name }, volume = volume, pan = pan) } }
                 onDismiss()
-            }) { Text("Salvar") }
+            }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -590,14 +596,14 @@ private fun FadeDialog(vm: MultitrackViewModel, clip: Clip, onDismiss: () -> Uni
     var gain by remember { mutableFloatStateOf(clip.gain) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Fades e ganho") },
+        title = { Text(stringResource(R.string.fades_gain)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Fade de entrada: ${"%.2f".format(fin)} s")
+                Text(stringResource(R.string.fade_in, "%.2f".format(fin)))
                 Slider(fin, { fin = it }, valueRange = 0f..maxFadeSec)
-                Text("Fade de saída: ${"%.2f".format(fout)} s")
+                Text(stringResource(R.string.fade_out, "%.2f".format(fout)))
                 Slider(fout, { fout = it }, valueRange = 0f..maxFadeSec)
-                Text("Ganho do clipe: ${(gain * 100).roundToInt()}%")
+                Text(stringResource(R.string.clip_gain, (gain * 100).roundToInt()))
                 Slider(gain, { gain = it }, valueRange = 0f..2f)
             }
         },
@@ -609,9 +615,9 @@ private fun FadeDialog(vm: MultitrackViewModel, clip: Clip, onDismiss: () -> Uni
                     }
                 }
                 onDismiss()
-            }) { Text("Aplicar") }
+            }) { Text(stringResource(R.string.apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -620,12 +626,12 @@ private fun ImportDialog(vm: MultitrackViewModel, onPickFile: () -> Unit, onDism
     val recordings = remember { vm.recorderFiles() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Importar áudio") },
+        title = { Text(stringResource(R.string.import_audio)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) { Text("Arquivo do celular (MP3, WAV, M4A, FLAC…)") }
+                Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.phone_file)) }
                 if (recordings.isNotEmpty()) {
-                    Text("Ou uma gravação do Gravador:", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.or_recorder_recording), style = MaterialTheme.typography.labelLarge)
                     LazyColumn(Modifier.height(220.dp)) {
                         items(recordings) { f ->
                             Text(
@@ -642,12 +648,12 @@ private fun ImportDialog(vm: MultitrackViewModel, onPickFile: () -> Unit, onDism
                     }
                 }
                 Text(
-                    "O áudio entra na posição do cursor, numa pista vazia (ou numa pista nova).",
+                    stringResource(R.string.import_position_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -663,12 +669,13 @@ fun share(context: Context, file: File, title: String) {
     context.startActivity(Intent.createChooser(intent, title))
 }
 
-fun subdivisionName(n: Int) = when (n) {
-    1 -> "não"
-    2 -> "colcheia"
-    3 -> "tercina"
-    4 -> "semicolcheia"
-    6 -> "sextina"
+@Composable
+fun subdivisionName(n: Int): String = when (n) {
+    1 -> stringResource(R.string.subdiv_none)
+    2 -> stringResource(R.string.subdiv_eighth)
+    3 -> stringResource(R.string.subdiv_triplet)
+    4 -> stringResource(R.string.subdiv_sixteenth)
+    6 -> stringResource(R.string.subdiv_sextuplet)
     else -> "$n"
 }
 
@@ -680,7 +687,8 @@ fun formatClock(frames: Long): String {
     return "%d:%02d.%d".format(m, s, t)
 }
 
+/** Compasso e tempo, como "3.2". */
 fun formatBars(p: Project, frames: Long): String {
     val beat = (frames / p.framesPerBeat()).toLong()
-    return "Compasso ${beat / p.beatsPerBar + 1}.${beat % p.beatsPerBar + 1}"
+    return "${beat / p.beatsPerBar + 1}.${beat % p.beatsPerBar + 1}"
 }

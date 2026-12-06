@@ -1,5 +1,7 @@
 package com.apkdomusico.ui
 
+import com.apkdomusico.R
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,14 +29,14 @@ val TimeSignatures = listOf(
     TimeSignature("7/8", 7),
 )
 
-data class Subdivision(val label: String, val value: Int)
+data class Subdivision(@StringRes val label: Int, val value: Int)
 
 val Subdivisions = listOf(
-    Subdivision("Semínima", 1),
-    Subdivision("Colcheia", 2),
-    Subdivision("Tercina", 3),
-    Subdivision("Semicolcheia", 4),
-    Subdivision("Sextina", 6),
+    Subdivision(R.string.sub_quarter, 1),
+    Subdivision(R.string.sub_eighth, 2),
+    Subdivision(R.string.sub_triplet, 3),
+    Subdivision(R.string.sub_sixteenth, 4),
+    Subdivision(R.string.sub_sextuplet, 6),
 )
 
 class MetronomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -116,7 +118,7 @@ class MetronomeViewModel(app: Application) : AndroidViewModel(app) {
         if (running) return
         pushSettings()
         if (!NativeAudio.metronomeStart()) {
-            error = "Não foi possível abrir a saída de áudio."
+            error = getApplication<Application>().getString(R.string.error_audio_output)
             return
         }
         error = null

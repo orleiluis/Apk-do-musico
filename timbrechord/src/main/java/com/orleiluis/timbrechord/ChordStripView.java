@@ -42,8 +42,8 @@ final class ChordStripView extends View {
         this.current = current;
         this.next = next;
         this.nextIsGuess = nextIsGuess;
-        StringBuilder say = new StringBuilder(current.isEmpty() ? "Sem acorde" : "Acorde " + current);
-        if (!next.isEmpty()) say.append(nextIsGuess ? ", próximo provável " : ", próximo ").append(next);
+        StringBuilder say = new StringBuilder(current.isEmpty() ? Tr.t("Sem acorde", "No chord") : Tr.t("Acorde ", "Chord ") + current);
+        if (!next.isEmpty()) say.append(nextIsGuess ? Tr.t(", próximo provável ", ", likely next ") : Tr.t(", próximo ", ", next ")).append(next);
         setContentDescription(say);
         invalidate();
     }
