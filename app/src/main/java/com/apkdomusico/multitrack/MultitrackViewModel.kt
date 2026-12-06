@@ -474,7 +474,9 @@ class MultitrackViewModel(app: Application) : AndroidViewModel(app) {
                 busy = null
                 if (frames <= 0) {
                     out.delete()
-                    message = str(R.string.import_error, display) + " " + (result.exceptionOrNull()?.message ?: "")
+                    val error = result.exceptionOrNull()
+                    val reason = (error as? AudioImporter.ImportException)?.let { str(it.res) } ?: error?.message ?: ""
+                    message = str(R.string.import_error, display) + " " + reason
                     return@withContext
                 }
                 addImportedClip(name, frames, display.substringBeforeLast('.'))
