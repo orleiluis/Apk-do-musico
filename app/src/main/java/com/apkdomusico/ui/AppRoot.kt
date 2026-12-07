@@ -25,6 +25,12 @@ import android.widget.Toast
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -92,7 +98,7 @@ fun AppRoot() {
                             selected = tab == index,
                             onClick = { tab = index },
                             icon = { Text(icon) },
-                            label = { Text(stringResource(label), maxLines = 1) },
+                            label = { TabLabel(stringResource(label)) },
                         )
                     }
                     // Timbre Chord: abre por cima do app; voltar retorna para a aba em que você estava.
@@ -100,7 +106,7 @@ fun AppRoot() {
                         selected = false,
                         onClick = { openTimbreChord(activity, browser) },
                         icon = { Text("◆") },
-                        label = { Text(stringResource(R.string.tab_timbre), maxLines = 1) },
+                        label = { TabLabel(stringResource(R.string.tab_timbre)) },
                     )
                 }
             },
@@ -116,6 +122,27 @@ fun AppRoot() {
         }
         BrowserHost(browser, onAulasTab = tab == AULAS, onExpand = { tab = AULAS })
         }
+    }
+}
+
+/**
+ * Rótulo das abas de baixo: são 6 abas, então em tela estreita ou com fonte grande o texto
+ * diminui até caber inteiro (em vez de aparecer cortado, como "Estúdi" ou "Metrô").
+ */
+@Composable
+private fun TabLabel(text: String) {
+    val density = LocalDensity.current
+    // A escala de fonte do sistema vale até 1.15x aqui; acima disso o texto não cabe em 6 abas.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
+        var size by remember(text) { mutableStateOf(12.sp) }
+        Text(
+            text,
+            fontSize = size,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            onTextLayout = { if (it.hasVisualOverflow && size > 8.sp) size = (size.value - 1f).sp },
+        )
     }
 }
 

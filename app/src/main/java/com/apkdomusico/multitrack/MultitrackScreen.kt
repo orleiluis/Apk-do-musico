@@ -13,6 +13,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -153,8 +160,12 @@ private fun ProjectList(vm: MultitrackViewModel, modifier: Modifier) {
 
 private val HeaderWidth = 118.dp
 private val RulerHeight = 28.dp
-private val TrackHeight = 80.dp
+private val TrackHeight = 84.dp
+private val MaxTrackHeight = 150.dp
+private val ToolbarHeight = 36.dp
+private const val MaxStudioFontScale = 1.15f
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
     val project = vm.project ?: return
@@ -190,22 +201,40 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
         }
     }
 
+    // Tela densa (estilo DAW): limita a escala de fonte do sistema para nada ficar cortado
+    // em celulares com fonte grande. O resto do app continua respeitando a escala inteira.
+    val compactDensity = Density(density.density, density.fontScale.coerceAtMost(MaxStudioFontScale))
+    CompositionLocalProvider(LocalDensity provides compactDensity) {
     Column(modifier.fillMaxSize()) {
         // Barra superior
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = vm::close) { Text(stringResource(R.string.back_projects)) }
+            TextButton(onClick = vm::close, contentPadding = SmallPadding) {
+                Text(stringResource(R.string.back_projects), maxLines = 1, softWrap = false)
+            }
             Text(
                 project.name,
-                modifier = Modifier.weight(1f).clickable { settingsOpen = true },
+                modifier = Modifier.weight(1f).clickable { settingsOpen = true }.padding(horizontal = 4.dp),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = vm::undo, enabled = vm.canUndo) { Text(stringResource(R.string.undo)) }
-            TextButton(onClick = vm::redo, enabled = vm.canRedo) { Text(stringResource(R.string.redo)) }
+            val undoLabel = stringResource(R.string.undo)
+            val redoLabel = stringResource(R.string.redo)
+            TextButton(
+                onClick = vm::undo,
+                enabled = vm.canUndo,
+                contentPadding = SmallPadding,
+                modifier = Modifier.semantics { contentDescription = undoLabel },
+            ) { Text("↶", fontSize = 22.sp) }
+            TextButton(
+                onClick = vm::redo,
+                enabled = vm.canRedo,
+                contentPadding = SmallPadding,
+                modifier = Modifier.semantics { contentDescription = redoLabel },
+            ) { Text("↷", fontSize = 22.sp) }
         }
 
         // Transporte
@@ -214,43 +243,53 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            OutlinedButton(onClick = { vm.seek(0) }, contentPadding = SmallPadding) { Text("⏮") }
-            Button(onClick = vm::togglePlay, contentPadding = SmallPadding, enabled = !vm.recording) {
-                Text(stringResource(if (vm.playing && !vm.recording) R.string.stop_symbol else R.string.play_symbol))
+            OutlinedButton(onClick = { vm.seek(0) }, contentPadding = SmallPadding, modifier = Modifier.height(ToolbarHeight)) { Text("⏮") }
+            Button(onClick = vm::togglePlay, contentPadding = SmallPadding, enabled = !vm.recording, modifier = Modifier.height(ToolbarHeight)) {
+                Text(stringResource(if (vm.playing && !vm.recording) R.string.stop_symbol else R.string.play_symbol), maxLines = 1, softWrap = false)
             }
             Button(
                 onClick = {
                     if (vm.recording) vm.stopRecording() else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                 },
                 contentPadding = SmallPadding,
+                modifier = Modifier.height(ToolbarHeight),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(if (vm.recording) R.string.stop_symbol else R.string.record_symbol)) }
+            ) { Text(stringResource(if (vm.recording) R.string.stop_symbol else R.string.record_symbol), maxLines = 1, softWrap = false) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.bar_position, formatBars(project, vm.position)), fontWeight = FontWeight.Bold)
-                Text(formatClock(vm.position), style = MaterialTheme.typography.bodySmall)
+                // Só o número (ex.: 1.1) para caber numa linha; a palavra "Compasso" fica para o leitor de tela.
+                val barText = formatBars(project, vm.position)
+                val barLabel = stringResource(R.string.bar_position, barText)
+                Text(
+                    barText,
+                    modifier = Modifier.semantics { contentDescription = barLabel },
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Text(formatClock(vm.position), style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+
+        // Opções: quebram em mais linhas em vez de sumir pela direita.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            FilterChip(selected = vm.clickOn, onClick = { vm.clickOn = !vm.clickOn }, label = { Text(stringResource(R.string.click_bpm, project.bpm)) })
-            OutlinedButton(
-                onClick = { vm.clickSubdivision = listOf(1, 2, 3, 4, 6).let { l -> l[(l.indexOf(vm.clickSubdivision) + 1) % l.size] } },
-                contentPadding = SmallPadding,
-            ) { Text(stringResource(R.string.subdiv_label, subdivisionName(vm.clickSubdivision))) }
-            FilterChip(selected = vm.snapOn, onClick = { vm.snapOn = !vm.snapOn }, label = { Text(stringResource(R.string.grid)) })
-            OutlinedButton(onClick = { vm.pixelsPerSecond = (pps / 1.5f).coerceAtLeast(10f) }, contentPadding = SmallPadding) { Text("−") }
-            Text(stringResource(R.string.zoom))
-            OutlinedButton(onClick = { vm.pixelsPerSecond = (pps * 1.5f).coerceAtMost(800f) }, contentPadding = SmallPadding) { Text("+") }
-            OutlinedButton(onClick = { importDialog = true }, contentPadding = SmallPadding) { Text(stringResource(R.string.import_btn)) }
-            OutlinedButton(onClick = vm::addTrack, contentPadding = SmallPadding, enabled = project.tracks.size < MAX_TRACKS) {
-                Text(stringResource(R.string.add_track))
+            FilterChip(selected = vm.clickOn, onClick = { vm.clickOn = !vm.clickOn }, label = { OneLine(stringResource(R.string.click_bpm, project.bpm)) })
+            SmallButton(stringResource(R.string.subdiv_label, subdivisionName(vm.clickSubdivision))) {
+                vm.clickSubdivision = listOf(1, 2, 3, 4, 6).let { l -> l[(l.indexOf(vm.clickSubdivision) + 1) % l.size] }
             }
-            OutlinedButton(onClick = { vm.exportMix { share(context, it, context.getString(R.string.share_mix)) } }, contentPadding = SmallPadding) {
-                Text(stringResource(R.string.export_wav))
+            FilterChip(selected = vm.snapOn, onClick = { vm.snapOn = !vm.snapOn }, label = { OneLine(stringResource(R.string.grid)) })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                SmallButton("−") { vm.pixelsPerSecond = (pps / 1.5f).coerceAtLeast(10f) }
+                OneLine(stringResource(R.string.zoom))
+                SmallButton("+") { vm.pixelsPerSecond = (pps * 1.5f).coerceAtMost(800f) }
             }
+            SmallButton(stringResource(R.string.import_btn)) { importDialog = true }
+            SmallButton(stringResource(R.string.add_track), enabled = project.tracks.size < MAX_TRACKS, onClick = vm::addTrack)
+            SmallButton(stringResource(R.string.export_wav)) { vm.exportMix { share(context, it, context.getString(R.string.share_mix)) } }
         }
 
         if (vm.recording) {
@@ -270,11 +309,13 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
             )
         }
 
-        // Pistas e linha do tempo
+        // Pistas e linha do tempo: com poucas pistas, elas crescem para ocupar a tela.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val trackCount = project.tracks.size.coerceAtLeast(1)
+            val trackHeight = ((maxHeight - RulerHeight) / trackCount).coerceIn(TrackHeight, MaxTrackHeight)
         Row(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
         ) {
             Column(Modifier.width(HeaderWidth)) {
@@ -283,6 +324,7 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                     TrackHeader(
                         track = t,
                         armed = vm.armedTrack == t.id,
+                        height = trackHeight,
                         onOpen = { trackDialog = t.id },
                         onMute = { vm.edit { p -> Edits.updateTrack(p, t.id) { it.copy(mute = !it.mute) } } },
                         onSolo = { vm.edit { p -> Edits.updateTrack(p, t.id) { it.copy(solo = !it.solo) } } },
@@ -316,64 +358,96 @@ private fun Editor(vm: MultitrackViewModel, modifier: Modifier) {
                             pps = pps,
                             scrollPx = hScroll.value,
                             viewportPx = viewportPx,
+                            height = trackHeight,
                         )
                     }
                 }
             }
         }
+        }
 
         // Ferramentas de edição
         val hasSel = selected != null
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(vertical = 2.dp),
+        ) {
             // Estudo: looper, A/B e velocidade.
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                FilterChip(selected = vm.loopOn, onClick = vm::toggleLoop, label = { Text(stringResource(R.string.looper)) })
-                OutlinedButton(onClick = vm::markA, contentPadding = SmallPadding) {
-                    Text(if (vm.loopA >= 0) "A ${formatBars(project, vm.loopA)}" else stringResource(R.string.mark_a))
-                }
-                OutlinedButton(onClick = vm::markB, contentPadding = SmallPadding) {
-                    Text(if (vm.loopB >= 0) "B ${formatBars(project, vm.loopB)}" else stringResource(R.string.mark_b))
-                }
+                FilterChip(selected = vm.loopOn, onClick = vm::toggleLoop, label = { OneLine(stringResource(R.string.looper)) })
+                SmallButton(if (vm.loopA >= 0) "A ${formatBars(project, vm.loopA)}" else stringResource(R.string.mark_a), onClick = vm::markA)
+                SmallButton(if (vm.loopB >= 0) "B ${formatBars(project, vm.loopB)}" else stringResource(R.string.mark_b), onClick = vm::markB)
                 if (vm.loopA >= 0 || vm.loopB >= 0) {
-                    TextButton(onClick = vm::clearLoop) { Text(stringResource(R.string.clear_ab)) }
+                    TextButton(onClick = vm::clearLoop, contentPadding = SmallPadding, modifier = Modifier.height(ToolbarHeight)) {
+                        OneLine(stringResource(R.string.clear_ab))
+                    }
                 }
                 FilterChip(
                     selected = vm.speed != 1f,
                     onClick = { speedDialog = true },
-                    label = { Text(stringResource(R.string.speed_percent, (vm.speed * 100).roundToInt())) },
+                    label = { OneLine(stringResource(R.string.speed_percent, (vm.speed * 100).roundToInt())) },
                 )
-                if (vm.recording && (vm.loopOn || vm.speed != 1f)) {
-                    Text(stringResource(R.string.recording_normal_speed), style = MaterialTheme.typography.bodySmall)
-                }
             }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+            if (vm.recording && (vm.loopOn || vm.speed != 1f)) {
+                Text(
+                    stringResource(R.string.recording_normal_speed),
+                    Modifier.padding(horizontal = 10.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            // Ferramentas: tocar de novo na ferramenta ativa mostra/esconde a dica.
+            var showHint by remember { mutableStateOf(false) }
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Tool.entries.forEach { t ->
-                    FilterChip(selected = vm.tool == t, onClick = { vm.tool = t }, label = { Text(stringResource(t.label)) })
+                    FilterChip(
+                        selected = vm.tool == t,
+                        onClick = { if (vm.tool == t) showHint = !showHint else vm.tool = t },
+                        label = { OneLine(stringResource(t.label)) },
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = vm::splitSelectedAtPlayhead, enabled = hasSel) { Text(stringResource(R.string.split_at_cursor)) }
-                TextButton(onClick = vm::copySelected, enabled = hasSel) { Text(stringResource(R.string.copy)) }
-                TextButton(onClick = vm::paste, enabled = vm.clipboard != null) { Text(stringResource(R.string.paste_at_cursor)) }
-                TextButton(onClick = vm::duplicateSelected, enabled = hasSel) { Text(stringResource(R.string.duplicate)) }
-                TextButton(onClick = { fadeDialog = true }, enabled = hasSel) { Text(stringResource(R.string.fades_gain)) }
-                TextButton(onClick = { vm.moveSelectedTrack(-1) }, enabled = hasSel) { Text(stringResource(R.string.track_up)) }
-                TextButton(onClick = { vm.moveSelectedTrack(+1) }, enabled = hasSel) { Text(stringResource(R.string.track_down)) }
-                TextButton(onClick = vm::deleteSelected, enabled = hasSel) { Text(stringResource(R.string.delete)) }
+                TextButton(onClick = { showHint = !showHint }, contentPadding = SmallPadding, modifier = Modifier.height(ToolbarHeight)) {
+                    Text("?", fontWeight = FontWeight.Bold)
+                }
             }
-            Text(
-                stringResource(vm.tool.hint),
-                Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            // Ações sobre o clipe: só aparecem quando há o que fazer.
+            if (hasSel || vm.clipboard != null) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    if (hasSel) {
+                        ActionButton(stringResource(R.string.split_at_cursor), vm::splitSelectedAtPlayhead)
+                        ActionButton(stringResource(R.string.copy), vm::copySelected)
+                    }
+                    if (vm.clipboard != null) ActionButton(stringResource(R.string.paste_at_cursor), vm::paste)
+                    if (hasSel) {
+                        ActionButton(stringResource(R.string.duplicate), vm::duplicateSelected)
+                        ActionButton(stringResource(R.string.fades_gain)) { fadeDialog = true }
+                        ActionButton(stringResource(R.string.track_up)) { vm.moveSelectedTrack(-1) }
+                        ActionButton(stringResource(R.string.track_down)) { vm.moveSelectedTrack(+1) }
+                        ActionButton(stringResource(R.string.delete), vm::deleteSelected)
+                    }
+                }
+            }
+            if (showHint) {
+                Text(
+                    stringResource(vm.tool.hint),
+                    Modifier.padding(horizontal = 10.dp, vertical = 2.dp).clickable { showHint = false },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
+    }
     }
 
     if (settingsOpen) ProjectSettingsDialog(vm, project) { settingsOpen = false }
@@ -430,12 +504,32 @@ private fun SpeedDialog(vm: MultitrackViewModel, onDismiss: () -> Unit) {
     )
 }
 
-private val SmallPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+private val SmallPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+
+@Composable
+private fun OneLine(text: String) {
+    Text(text, maxLines = 1, softWrap = false)
+}
+
+@Composable
+private fun SmallButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, contentPadding = SmallPadding, modifier = Modifier.height(ToolbarHeight)) {
+        OneLine(text)
+    }
+}
+
+@Composable
+private fun ActionButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = SmallPadding, modifier = Modifier.height(ToolbarHeight)) {
+        OneLine(text)
+    }
+}
 
 @Composable
 private fun TrackHeader(
     track: Track,
     armed: Boolean,
+    height: androidx.compose.ui.unit.Dp,
     onOpen: () -> Unit,
     onMute: () -> Unit,
     onSolo: () -> Unit,
@@ -444,7 +538,7 @@ private fun TrackHeader(
     Column(
         Modifier
             .width(HeaderWidth)
-            .height(TrackHeight)
+            .height(height)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
             .padding(4.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -473,6 +567,8 @@ private fun TrackHeader(
         Text(
             stringResource(R.string.vol_percent, (track.volume * 100).roundToInt()),
             fontSize = 11.sp,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.clickable(onClick = onOpen),
         )
     }

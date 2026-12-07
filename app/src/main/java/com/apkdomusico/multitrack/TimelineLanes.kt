@@ -125,6 +125,7 @@ fun TrackLane(
     pps: Float,
     scrollPx: Int,
     viewportPx: Int,
+    height: androidx.compose.ui.unit.Dp = 80.dp,
 ) {
     val density = LocalDensity.current
     val edgePx = with(density) { 18.dp.toPx() }
@@ -147,7 +148,7 @@ fun TrackLane(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(height)
             .pointerInput(track.clips, pps) {
                 detectTapGestures { pos ->
                     val f = xToFrames(pos.x, pps)
