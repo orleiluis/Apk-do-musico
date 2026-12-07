@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.apkdomusico.tabs.PlayAlongViewer
 import com.apkdomusico.tabs.TabWebView
 import com.apkdomusico.tabs.TabsViewModel
 import com.apkdomusico.ui.BeatLights
@@ -178,6 +179,8 @@ fun BrowserScreen(
                 }
                 when {
                     studyPanel == 0 -> MiniMetronome(metronome)
+                    studyTab != null && TabsViewModel.isDocument(studyTab!!) ->
+                        PlayAlongViewer(studyTab!!, metronome, onBack = null, modifier = Modifier.fillMaxSize())
                     studyTab != null -> TabWebView(tabs.folder, studyTab!!, Modifier.fillMaxSize())
                     else -> TabPicker(tabs) { studyTab = it }
                 }

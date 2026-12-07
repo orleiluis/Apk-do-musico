@@ -108,7 +108,7 @@ fun AppRoot() {
             val modifier = Modifier.padding(padding)
             when (tab) {
                 0 -> MultitrackScreen(studio, modifier)
-                1 -> TabsScreen(tabs, modifier)
+                1 -> TabsScreen(tabs, metronome, modifier)
                 2 -> BrowserScreen(browser, metronome, tabs, modifier)
                 3 -> MetronomeScreen(metronome, modifier)
                 else -> RecorderTab(recorder, metronome, modifier)
