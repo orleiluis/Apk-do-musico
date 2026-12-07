@@ -42,13 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
+import com.apkdomusico.ui.MetronomeViewModel
 import java.io.File
 
 @Composable
-fun TabsScreen(vm: TabsViewModel, modifier: Modifier = Modifier) {
+fun TabsScreen(vm: TabsViewModel, metronome: MetronomeViewModel, modifier: Modifier = Modifier) {
     val opened = vm.opened
     if (opened != null) {
-        TabViewer(vm, opened, modifier)
+        TabViewer(vm, metronome, opened, modifier)
     } else {
         TabLibrary(vm, modifier)
     }
@@ -103,8 +104,12 @@ private fun TabLibrary(vm: TabsViewModel, modifier: Modifier) {
 }
 
 @Composable
-private fun TabViewer(vm: TabsViewModel, file: File, modifier: Modifier) {
+private fun TabViewer(vm: TabsViewModel, metronome: MetronomeViewModel, file: File, modifier: Modifier) {
     BackHandler { vm.opened = null }
+    if (TabsViewModel.isDocument(file)) {
+        PlayAlongViewer(file, metronome, onBack = { vm.opened = null }, modifier = modifier)
+        return
+    }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.opened = null }) { Text(stringResource(R.string.back_library)) }

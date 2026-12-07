@@ -57,13 +57,21 @@ class TabsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun delete(file: File) {
+        val ctx = getApplication<Application>()
+        if (isDocument(file)) {
+            PlayAlongController.forget(ctx, file)
+            EpubCache.forget(ctx, file)
+        }
         file.delete()
         if (opened == file) opened = null
         refresh()
     }
 
     companion object {
-        val Extensions = setOf("gp", "gp3", "gp4", "gp5", "gpx", "gp7", "xml", "musicxml", "mxl", "capx")
+        val Extensions = setOf("gp", "gp3", "gp4", "gp5", "gpx", "gp7", "xml", "musicxml", "mxl", "capx", "pdf", "epub")
         fun isSupported(name: String) = name.substringAfterLast('.', "").lowercase() in Extensions
+
+        /** PDF e EPUB abrem no visualizador com play along (rolagem); o resto no alphaTab. */
+        fun isDocument(file: File) = file.extension.lowercase() in setOf("pdf", "epub")
     }
 }

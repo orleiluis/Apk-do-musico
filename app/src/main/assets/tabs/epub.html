@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html { background: #fff; }
+  html.night { background: #000; }
+  body { margin: 0; padding: 0; background: #fff; color: #111; }
+  body.night { filter: invert(1) hue-rotate(180deg); }
+  #msg { padding: 20px; font-family: sans-serif; color: #666; }
+  /* Espaço no fim para a última linha poder subir até o topo da tela. */
+  #book { padding: 12px 14px 60vh 14px; line-height: 1.45; overflow-wrap: break-word; }
+  #book img, #book svg, #book video { max-width: 100% !important; height: auto; }
+  /* Tablatura em texto: nunca quebrar a linha, rolar para o lado se não couber. */
+  #book pre { white-space: pre !important; overflow-x: auto; font-family: monospace; }
+  #book .chap + .chap { border-top: 1px dashed #bbb; margin-top: 18px; padding-top: 18px; }
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<div id="book"></div>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var base = new URL(params.get('book') || '/epub/', location.href);
+  var pt = (params.get('lang') || 'en') === 'pt';
+  var msg = document.getElementById('msg');
+  var book = document.getElementById('book');
+  var XLINK = 'http://www.w3.org/1999/xlink';
+
+  window.setNight = function (on) {
+    document.body.classList.toggle('night', !!on);
+    document.documentElement.classList.toggle('night', !!on);
+  };
+
+  function ready() {
+    if (window.PlayAlong) window.PlayAlong.ready();
+  }
+
+  function get(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(r.status + ' ' + decodeURIComponent(url.pathname || url));
+      return r.text();
+    });
+  }
+
+  function xml(text) {
+    return new DOMParser().parseFromString(text, 'application/xml');
+  }
+
+  function tags(doc, name) {
+    return Array.prototype.slice.call(doc.getElementsByTagNameNS('*', name));
+  }
+
+  function noHash(u) {
+    return u.split('#')[0];
+  }
+
+  function parseChapter(text) {
+    var doc = new DOMParser().parseFromString(text, 'application/xhtml+xml');
+    if (doc.getElementsByTagName('parsererror').length || !doc.body) {
+      doc = new DOMParser().parseFromString(text, 'text/html');
+    }
+    return doc;
+  }
+
+  var styles = {};
+
+  function addStyles(doc, chapterUrl) {
+    tags(doc, 'link').forEach(function (l) {
+      if (!/stylesheet/i.test(l.getAttribute('rel') || '')) return;
+      var href = new URL(l.getAttribute('href'), chapterUrl).href;
+      if (styles[href]) return;
+      styles[href] = true;
+      var el = document.createElement('link');
+      el.rel = 'stylesheet';
+      el.href = href;
+      document.head.appendChild(el);
+    });
+    tags(doc, 'style').forEach(function (s) {
+      var el = document.createElement('style');
+      el.textContent = s.textContent;
+      document.head.appendChild(el);
+    });
+  }
+
+  function fixLinks(root, chapterUrl, chapters) {
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      ['src', 'href', 'poster'].forEach(function (attr) {
+        var v = el.getAttribute(attr);
+        if (v == null) return;
+        el.setAttribute(attr, fix(v, attr === 'href'));
+      });
+      var xl = el.getAttributeNS(XLINK, 'href');
+      if (xl != null) el.setAttributeNS(XLINK, 'xlink:href', fix(xl, false));
+    }
+    function fix(v, isLink) {
+      if (!v || /^(#|data:|https?:|mailto:|javascript:)/i.test(v)) return v;
+      var abs = new URL(v, chapterUrl);
+      if (isLink) {
+        var target = chapters[noHash(abs.href)];
+        if (target) return abs.hash ? abs.hash : '#' + target;
+      }
+      return abs.href;
+    }
+  }
+
+  function waitImages() {
+    var imgs = Array.prototype.slice.call(book.querySelectorAll('img'));
+    var each = imgs.map(function (img) {
+      if (img.complete) return Promise.resolve();
+      return new Promise(function (res) {
+        img.addEventListener('load', res);
+        img.addEventListener('error', res);
+      });
+    });
+    var timeout = new Promise(function (res) { setTimeout(res, 4000); });
+    return Promise.race([Promise.all(each), timeout]);
+  }
+
+  async function load() {
+    msg.textContent = pt ? 'Abrindo o livro…' : 'Opening the book…';
+    var container = xml(await get(new URL('META-INF/container.xml', base)));
+    var rootfile = tags(container, 'rootfile')[0];
+    if (!rootfile) throw new Error('container.xml');
+    var opfUrl = new URL(rootfile.getAttribute('full-path'), base);
+    var opf = xml(await get(opfUrl));
+    var items = {};
+    tags(opf, 'item').forEach(function (it) {
+      items[it.getAttribute('id')] = new URL(it.getAttribute('href'), opfUrl).href;
+    });
+    var spine = tags(opf, 'itemref')
+      .filter(function (r) { return r.getAttribute('linear') !== 'no'; })
+      .map(function (r) { return items[r.getAttribute('idref')]; })
+      .filter(Boolean);
+    if (!spine.length) throw new Error(pt ? 'livro sem capítulos' : 'book without chapters');
+    var chapters = {};
+    spine.forEach(function (href, i) { chapters[noHash(href)] = 'chap' + i; });
+
+    for (var i = 0; i < spine.length; i++) {
+      var url = new URL(spine[i]);
+      var doc;
+      try {
+        doc = parseChapter(await get(url));
+      } catch (e) {
+        continue;
+      }
+      addStyles(doc, url);
+      var section = document.createElement('section');
+      section.className = 'chap';
+      section.id = 'chap' + i;
+      Array.prototype.slice.call(doc.body.childNodes).forEach(function (n) {
+        section.appendChild(document.importNode(n, true));
+      });
+      section.querySelectorAll('script').forEach(function (s) { s.remove(); });
+      fixLinks(section, url, chapters);
+      book.appendChild(section);
+    }
+    msg.textContent = '';
+    msg.style.display = 'none';
+    await waitImages();
+  }
+
+  load().catch(function (e) {
+    msg.textContent = (pt ? 'Não deu para abrir este EPUB: ' : 'Could not open this EPUB: ') + e.message;
+  }).then(ready);
+})();
+</script>
+</body>
+</html>
